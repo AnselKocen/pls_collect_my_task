@@ -32,6 +32,7 @@ async function run() {
   await window.loadURL(`http://127.0.0.1:${port}`);
   await until('agentStatusKnown && aiState.configured');
   await window.webContents.executeJavaScript(`
+    if([...document.querySelectorAll('[data-ai-task-details]')].some(button=>!button.closest('#ccTaskBubble')))throw new Error('Result navigation must live only in the cat bubble');
     document.getElementById('btnHabitTrack').click();
     if(document.getElementById('habitUploadArea').classList.contains('hidden'))throw new Error('Book entry disappeared');
     if(document.getElementById('habitPanelPools').contains(document.getElementById('habitWishWizard')))throw new Error('Conversation is still inline');
@@ -174,9 +175,10 @@ async function run() {
     if(document.getElementById('habitWishSuccess').classList.contains('hidden'))throw new Error('New conversation success did not reset its viewed state');
     var newPool=habitPools.find(pool=>pool.sourceType==='wish' && pool.id!==window.firstWishPoolId);
     if(!newPool || newPool.habits.length!==30)throw new Error('New plan was not automatically saved');
-    var resultCTA=document.querySelector('#habitUploadProgress + [data-ai-task-details]');
     var completedBubble=document.getElementById('ccTaskBubble');
-    if(!resultCTA || resultCTA.hidden || resultCTA.disabled)throw new Error('The new pool needs a reachable result navigation entry');
+    var resultCTA=completedBubble.querySelector('[data-ai-task-details]');
+    if([...document.querySelectorAll('[data-ai-task-details]')].some(button=>!button.closest('#ccTaskBubble')))throw new Error('Feature modals still contain duplicated result navigation');
+    if(!resultCTA || resultCTA.hidden || resultCTA.disabled)throw new Error('The new pool needs a reachable cat-bubble result navigation entry');
     if(completedBubble.classList.contains('hidden') || !completedBubble.querySelector('[data-ai-task-details]:not([hidden])'))throw new Error('The new pool completion bubble was not reachable');
     showHabitPoolDetail(window.firstWishPoolId);
     if(document.getElementById('habitWishProgress').classList.contains('hidden'))throw new Error('Viewing an older wish cleared the newer completion');
@@ -186,21 +188,47 @@ async function run() {
     document.querySelector('.habit-pool-card[data-id="'+newPool.id+'"] .habit-pool-info').click();
     if(document.getElementById('habitPoolDetailModal').classList.contains('hidden') || habitDetailPoolId!==newPool.id)throw new Error('The newly generated pool did not actually open');
     if(!document.getElementById('habitWishProgress').classList.contains('hidden'))throw new Error('Opening the generated pool from the pool list did not mark it viewed');
-    if(!resultCTA.hidden)throw new Error('Viewed pool left its ordinary inline navigation entry visible');
-    if(!completedBubble.classList.contains('hidden'))throw new Error('Viewed pool left its completed navigation bubble visible');
-    if(window._ccActivity.getState()!==beforeViewedCatState)throw new Error('Clearing viewed navigation changed the cat feedback state');
+    if(!document.getElementById('habitWishSuccess').classList.contains('hidden'))throw new Error('Viewed completion stayed in the conversation');
+    if(resultCTA.hidden || resultCTA.disabled)throw new Error('Viewing the generated pool disabled the cat result navigation');
+    if(completedBubble.classList.contains('hidden'))throw new Error('Viewing the generated pool closed the completion bubble without clicking X');
+    if(window._ccActivity.getState()!==beforeViewedCatState)throw new Error('Viewing the pool changed the cat feedback state');
+    window.newWishPoolId=newPool.id;
     document.getElementById('habitPoolDetailClose').click();
     document.getElementById('tagSummaryClose').click();document.getElementById('btnHabitTrack').click();
   `);
   await delay(2600);
   await window.webContents.executeJavaScript(`
-    if(!document.querySelector('#habitUploadProgress + [data-ai-task-details]').hidden)throw new Error('Polling revived the viewed pool navigation entry');
+    if([...document.querySelectorAll('[data-ai-task-details]')].some(button=>!button.closest('#ccTaskBubble')))throw new Error('Polling recreated duplicated result navigation');
+    if(completedBubble.classList.contains('hidden') || resultCTA.hidden || resultCTA.disabled)throw new Error('Polling or reopening hid the cat bubble before manual X');
     if(!document.getElementById('habitWishProgress').classList.contains('hidden'))throw new Error('Reopening revived the viewed completion banner');
+    resultCTA.click();
   `);
-  if(out)fs.writeFileSync(path.join(out,'wish-viewed-clean.png'),(await window.webContents.capturePage()).toPNG());
+  await until(`!document.getElementById('habitPoolDetailModal').classList.contains('hidden') && habitDetailPoolId===window.newWishPoolId`);
+  await window.webContents.executeJavaScript(`
+    document.getElementById('habitPoolDetailClose').click();resultCTA.click();
+  `);
+  await until(`!document.getElementById('habitPoolDetailModal').classList.contains('hidden') && habitDetailPoolId===window.newWishPoolId`);
+  if(out)fs.writeFileSync(path.join(out,'wish-viewed-cat-retained.png'),(await window.webContents.capturePage()).toPNG());
+  await window.webContents.executeJavaScript(`
+    if(completedBubble.classList.contains('hidden'))throw new Error('Repeated result navigation closed the completion bubble');
+    document.getElementById('habitPoolDetailClose').click();document.getElementById('tagSummaryClose').click();
+    document.getElementById('ccBubbleClose').click();
+    if(!completedBubble.classList.contains('hidden'))throw new Error('Manual X failed to dismiss the completed bubble');
+    window.refreshCurrentAITask();
+  `);
+  await delay(500);
+  await window.webContents.executeJavaScript(`
+    if(!document.getElementById('ccTaskBubble').classList.contains('hidden'))throw new Error('Polling revived a manually dismissed completion');
+  `);
+  const reloaded=once(window.webContents,'did-finish-load');window.reload();await reloaded;
+  await until(`agentStatusKnown && window._ccLatestTask?.status==='completed' && typeof _ccCtrl.getIdlePlan==='function'`);
+  await window.webContents.executeJavaScript(`
+    if(!document.getElementById('ccTaskBubble').classList.contains('hidden'))throw new Error('Reload unexpectedly restored an old completion notification');
+    if([...document.querySelectorAll('[data-ai-task-details]')].some(button=>!button.closest('#ccTaskBubble')))throw new Error('Reload recreated inline result navigation');
+  `);
   const calls = fs.readFileSync(capture, 'utf8').trim().split('\n').map(JSON.parse);
   if (calls.filter(call => call.task === 'habit-wish-question').length !== 4) throw new Error('Unexpected extra questions');
-  console.log(JSON.stringify({ visibleStreamLengths: lengths, twoGuidedQuestions: true, fourOptions: true, customAnswers: true, collapseAndReopen: true, naturalOptionClickFocus: true, narrowLayout: true, invalidResultsRejected: true, retry: true, automaticSave: true, unviewedNoticeRetained: true, onlyMatchingPoolMarksViewed: true, viewedNoticeStaysHiddenOnReopen: true, conversationRetained: true, nextGenerationHasFreshNotice: true, viewedPoolCtaHidden: true, olderPoolKeepsNewCta: true, completedBubbleClosed: true, catFeedbackUnchanged: true, savedWishPools: 2, savedCardsPerPool: 30 }));
+  console.log(JSON.stringify({ visibleStreamLengths: lengths, twoGuidedQuestions: true, fourOptions: true, customAnswers: true, collapseAndReopen: true, naturalOptionClickFocus: true, narrowLayout: true, invalidResultsRejected: true, retry: true, automaticSave: true, unviewedNoticeRetained: true, onlyMatchingPoolMarksViewed: true, viewedNoticeStaysHiddenOnReopen: true, conversationRetained: true, nextGenerationHasFreshNotice: true, catOnlyResultNavigation: true, olderPoolKeepsNewCta: true, viewedPoolKeepsCatCta: true, repeatedCatNavigation: true, completedBubbleClosedOnlyByX: true, reloadDoesNotRestoreCompletion: true, catFeedbackUnchanged: true, savedWishPools: 2, savedCardsPerPool: 30 }));
 }
 app.whenReady().then(run).catch(error => { console.error(error.stack);process.exitCode = 1; }).finally(async () => {
   window?.destroy();

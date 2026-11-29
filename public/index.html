@@ -244,58 +244,65 @@
 
     <!-- Graph Modal -->
     <div id="graphModal" class="modal hidden">
-      <div class="modal-content modal-graph-analysis">
-        <button class="graph-fullscreen-btn" id="graphFullscreen" title="全屏">⤢</button>
-        <button class="modal-close" id="graphClose">&times;</button>
-        <div class="tape tape-deco tape-plaid-gold" style="width:110px;top:-8px;left:46%;transform:translateX(-50%) rotate(-1deg)"></div>
+      <div class="graph-modal-frame">
+        <div class="modal-content modal-graph-analysis">
+          <button class="graph-fullscreen-btn" id="graphFullscreen" title="全屏">⤢</button>
+          <button class="modal-close" id="graphClose">&times;</button>
+          <div class="tape tape-deco tape-plaid-gold" style="width:110px;top:-8px;left:46%;transform:translateX(-50%) rotate(-1deg)"></div>
 
-        <!-- Header: title + shared tag picker -->
-        <div class="ga-header">
-          <h3 id="graphTitle">🌾 关联图谱</h3>
-          <div class="ga-tag-row">
-            <span class="ga-tag-hint">范围</span>
-            <div class="ga-tag-picker" id="graphTagPicker"></div>
-          </div>
-          <div class="ga-range-row">
-            <label>记录日期 <input id="graphFrom" type="date" aria-label="图谱开始日期"></label>
-            <label>至 <input id="graphTo" type="date" aria-label="图谱结束日期"></label>
-            <button id="graphCollapseAll" class="btn-small" type="button">一键折叠</button>
-          </div>
-          <p id="graphCoverage" class="ga-coverage" aria-live="polite"></p>
-        </div>
-
-        <!-- Navigation: prev/next + meta + delete -->
-        <div class="ga-nav" id="graphNav" style="display:none">
-          <button class="ga-nav-btn" id="graphPrev">‹</button>
-          <span class="ga-nav-info" id="graphNavInfo">1 / 1</span>
-          <button class="ga-nav-btn" id="graphNext">›</button>
-          <span class="ga-nav-meta" id="graphNavMeta"></span>
-          <button class="ga-nav-del" id="graphDeleteCurrent" title="删除此图谱">🗑</button>
-        </div>
-
-        <!-- Body: left = graph, right = insights + summaries -->
-        <div class="ga-body">
-          <div class="ga-left">
-            <div class="ga-panel-label">关联图谱<span class="graph-relation-hint">悬停或选中节点查看关系</span></div>
-            <div id="graphContainer" class="graph-container"></div>
-          </div>
-          <div class="ga-divider"></div>
-          <div class="ga-right">
-            <div id="graphInsights" class="ga-insights" style="display:none">
-              <div class="ga-panel-label">💡 发散思考</div>
-              <div class="ga-insights-content" id="graphInsightsContent"></div>
+          <div class="ga-controls">
+            <!-- Header: title + shared tag picker -->
+            <div class="ga-header">
+              <h3 id="graphTitle">🌾 关联图谱</h3>
+              <div class="ga-tag-row">
+                <span class="ga-tag-hint">范围</span>
+                <div class="ga-tag-picker" id="graphTagPicker"></div>
+              </div>
+              <div class="ga-range-row">
+                <label>记录日期 <input id="graphFrom" type="date" aria-label="图谱开始日期"></label>
+                <label>至 <input id="graphTo" type="date" aria-label="图谱结束日期"></label>
+                <button id="graphCollapseAll" class="btn-small" type="button">一键折叠</button>
+              </div>
             </div>
-            <div class="ga-panel-label">主题概括与原始便签</div>
-            <div id="graphSummaryPanel" class="graph-summary-panel">
-              <p class="ga-empty-hint">选择标签后点击生成，或查看历史总结</p>
+
+            <!-- Navigation: prev/next + meta + delete -->
+            <div class="ga-nav" id="graphNav" style="display:none">
+              <button class="ga-nav-btn" id="graphPrev">‹</button>
+              <span class="ga-nav-info" id="graphNavInfo">1 / 1</span>
+              <button class="ga-nav-btn" id="graphNext">›</button>
+              <span class="ga-nav-meta" id="graphNavMeta">
+                <span id="graphNavDate"></span>
+                <span id="graphCoverage" class="ga-coverage" aria-live="polite"></span>
+                <span id="graphNavTags" class="ga-nav-tags"></span>
+              </span>
+              <button class="ga-nav-del" id="graphDeleteCurrent" title="删除此图谱">🗑</button>
             </div>
           </div>
-        </div>
 
-        <!-- Footer actions -->
-        <div class="ga-footer">
-          <button id="graphRegenBtn" class="btn-primary">生成图谱</button>
-          <span id="graphDate" class="ga-date"></span>
+          <!-- Body: left = graph, right = insights + summaries -->
+          <div class="ga-body">
+            <div class="ga-left">
+              <div class="ga-panel-label">关联图谱<span class="graph-relation-hint">悬停或选中节点查看关系</span></div>
+              <div id="graphContainer" class="graph-container"></div>
+            </div>
+            <div class="ga-divider"></div>
+            <div class="ga-right">
+              <div id="graphInsights" class="ga-insights" style="display:none">
+                <div class="ga-panel-label">💡 发散思考</div>
+                <div class="ga-insights-content" id="graphInsightsContent"></div>
+              </div>
+              <div class="ga-panel-label">主题概括与原始便签</div>
+              <div id="graphSummaryPanel" class="graph-summary-panel">
+                <p class="ga-empty-hint">选择标签后点击生成，或查看历史总结</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer actions -->
+          <div class="ga-footer">
+            <button id="graphRegenBtn" class="btn-primary">生成图谱</button>
+            <span id="graphDate" class="ga-date"></span>
+          </div>
         </div>
       </div>
     </div>

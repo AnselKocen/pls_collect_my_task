@@ -2,34 +2,22 @@
   let task=null,refreshPending=null,frame=null,pending=null,localResult=null;
   let streamId=null,revision=-1,updatesReceived=0;
   const retiredStreams=new Set();
-  const viewedPoolIds=new Set();
   const resultTypes=new Set(['weekly-digest','tag-suggestions','graph','habit-wish','habit-pool']);
   const sameKind=(a,b)=>a?.type===b?.type && (!a?.source || !b?.source || a.source===b.source)
     && (a?.type!=='habit-wish' || !a.step || !b.step || a.step===b.step);
   const destinationTask=()=>pending ? pending.result : localResult || task;
-  const canView=current=>current?.status==='completed' && resultTypes.has(current.target?.type)
-    && !(current.target.type==='habit-pool' && viewedPoolIds.has(current.target.id));
+  const canView=current=>current?.status==='completed' && resultTypes.has(current.target?.type);
   function render() {
     frame=null;
     const current=destinationTask();
-    const viewedPool=current?.status==='completed' && current.target?.type==='habit-pool' && viewedPoolIds.has(current.target.id);
-    document.querySelectorAll('[data-ai-task-details]').forEach(button=>{
-      const target=pending?.target || current?.target;
-      button.textContent='前往查看';button.hidden=!canView(current)
-        || Boolean(button.dataset.aiTaskType && button.dataset.aiTaskType!==target?.type);
+    document.querySelectorAll('#ccTaskBubble [data-ai-task-details]').forEach(button=>{
+      button.textContent='前往查看';button.hidden=!canView(current);
       button.disabled=button.hidden;
       button.title='前往本次任务所在位置';
     });
-    if(viewedPool){
-      const bubble=document.getElementById('ccTaskBubble');
-      if(bubble && !bubble.classList.contains('hidden'))bubble.querySelector('#ccBubbleClose')?.click();
-    }
   }
   function schedule(){if(frame===null)frame=requestAnimationFrame(render);}
   window.updateAITaskNavigation=render;
-  window.markAITaskDestinationViewed=poolId=>{
-    if(typeof poolId==='string' && poolId){viewedPoolIds.add(poolId);render();}
-  };
   window.getCurrentAITask=()=>task;
   window.markAITaskPending=(target,key)=>{
     pending={target,key,previousId:task?.id,result:null};localResult=null;render();
@@ -55,13 +43,6 @@
   document.getElementById('ccTaskBubble')?.addEventListener('click',event=>{
     if(event.target.closest('[data-ai-task-details]')){event.stopPropagation();void window.openAITaskDestination();}
   });
-  const entries={tagSuggestGenBtn:'tag-suggestions',graphRegenBtn:'graph',weeklyGenBtn:'weekly-digest',habitUploadProgress:'habit-pool'};
-  for(const [id,type] of Object.entries(entries)){
-    const anchor=document.getElementById(id);if(!anchor)continue;
-    const button=document.createElement('button');button.type='button';button.className='btn-small ai-task-inline';
-    button.dataset.aiTaskDetails='';button.dataset.aiTaskType=type;button.textContent='前往查看';button.hidden=true;
-    button.addEventListener('click',()=>{void window.openAITaskDestination();});anchor.after(button);
-  }
   function applyUpdate(update){
     if(!['snapshot','delta'].includes(update.type))return;
     if(update.type==='delta' && task?.id!==update.taskId){void refresh();return;}

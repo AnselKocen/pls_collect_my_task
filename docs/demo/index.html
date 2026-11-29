@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <script src="demo-runtime.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>记忆手帐 ♥ — Memo Journal</title>
+  <link rel="icon" href="favicon.ico?v=siamese-large" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=siamese-large" sizes="any">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cc-cat-themes.css">
+  <link rel="stylesheet" href="cc-cat.css">
+  <link rel="stylesheet" href="cc-cat-symbols.css">
+  <link rel="stylesheet" href="onboarding.css">
+  <script src="vendor/d3.v7.min.js"></script>
+  <script src="vendor/marked.min.js"></script>
+</head>
+<body>
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <div class="bg-decor">
+      <img src="assets/window-bg.svg" class="bg-window" alt="">
+    </div>
+
+    <div class="main">
+      <!-- Daily Digest (collapsible) -->
+      <div id="digestBanner" class="digest-banner hidden">
+        <div class="theme-dots">
+          <span class="dot dot-1"></span>
+          <span class="dot dot-2"></span>
+          <span class="dot dot-3"></span>
+          <span class="dot dot-4"></span>
+        </div>
+        <div class="digest-bg"></div>
+        <div class="digest-main">
+          <div class="tape tape-clock tape-2" style="top:-12px;left:6px;transform:rotate(-2deg)"><span id="liveClock"></span></div>
+          <div class="tape tape-deco tape-4" style="width:110px;height:26px;top:-10px;right:-22px;transform:rotate(38deg)"></div>
+          <div class="tape tape-deco tape-9" style="width:100px;height:24px;top:-4px;right:-14px;transform:rotate(26deg)"></div>
+          <div class="paperclip" style="top:-12px;right:60px"></div>
+          <div class="star star-md star-gold" style="bottom:-8px;left:-6px"></div>
+          <div class="star star-sm star-light" style="bottom:4px;left:8px"></div>
+          <div class="digest-header" id="digestToggle">
+            <span class="digest-icon">📋</span>
+            <h3 id="digestTitle">今日摘要</h3>
+            <span class="arrow">▾</span>
+          </div>
+          <div id="digestBody" class="digest-body">
+            <p id="digestText"></p>
+            <div id="digestTasks" class="digest-tasks"></div>
+            <div class="digest-actions">
+              <button id="digestRegenBtn" class="btn-small">重新生成</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CC Suggestions Banner -->
+      <div id="suggestBanner" class="suggest-banner hidden">
+        <div class="suggest-content" id="suggestContent"></div>
+        <button id="suggestClose" class="suggest-close">&times;</button>
+      </div>
+
+      <!-- Filter + Search -->
+      <div class="filter-bar">
+        <div class="filter-tags" id="filterTags"></div>
+        <button id="clearFilterBtn" class="btn-small hidden">清除</button>
+      </div>
+
+      <!-- CC Walk Strip -->
+      <div class="cc-walk-strip">
+        <div id="ccTaskBubble" class="cc-task-bubble hidden"></div>
+        <div class="cc-container st-idle" id="ccScene" role="button" tabindex="0" aria-label="像素小猫，空闲时点击互动">
+          <div class="spk"><svg viewBox="0 0 16 16"><polygon points="8,0 10,6 16,8 10,10 8,16 6,10 0,8 6,6" fill="#f0d868"/></svg></div>
+          <div class="spk"><svg viewBox="0 0 16 16"><polygon points="8,0 10,6 16,8 10,10 8,16 6,10 0,8 6,6" fill="#f0d868"/></svg></div>
+          <div class="spk"><svg viewBox="0 0 16 16"><polygon points="8,0 10,6 16,8 10,10 8,16 6,10 0,8 6,6" fill="#f0d868"/></svg></div>
+          <div class="fpx"></div><div class="fpx"></div>
+          <div class="blue-px" style="top:8px;left:22px"></div>
+          <div class="blue-px" style="top:2px;left:38px"></div>
+          <div class="blue-px" style="top:12px;right:10px"></div>
+          <div class="blue-px" style="top:4px;right:24px"></div>
+          <div class="cc-bubble">
+            <div class="cc-bubble-box"><span class="cat-idle-note">…</span></div>
+            <span class="bdot bdot1"></span><span class="bdot bdot2"></span>
+          </div>
+          <div class="cc-think">
+            <div class="cc-think-box"><span class="cc-think-txt" id="sceneThinkTxt">…</span></div>
+            <span class="bdot bdot1"></span><span class="bdot bdot2"></span>
+          </div>
+          <div class="cc-laptop">
+            <div class="lt-body"><div class="lt-screen"><div class="lt-dot"></div></div></div>
+            <div class="lt-base"></div>
+          </div>
+          <div class="cc-qmark" id="sceneQmark">
+            <svg width="28" height="36" viewBox="0 0 7 9" style="image-rendering:pixelated">
+              <rect x="1" y="0" width="4" height="1" class="qr" fill="#4888d8"/>
+              <rect x="0" y="1" width="2" height="1" class="qr" fill="#4888d8"/>
+              <rect x="4" y="1" width="2" height="1" class="qr" fill="#4888d8"/>
+              <rect x="3" y="2" width="2" height="1" class="qr" fill="#4888d8"/>
+              <rect x="2" y="3" width="2" height="1" class="qr" fill="#4888d8"/>
+              <rect x="2" y="5" width="2" height="1" class="qr" fill="#4888d8"/>
+            </svg>
+          </div>
+          <div class="cat-status-note">再试一下</div>
+          <div class="cc-broom">
+            <div class="broom-stick"></div><div class="broom-head"></div><div class="broom-edge"></div>
+          </div>
+          <div class="cc-inner">
+            <div class="cc-sprite"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <div class="search-dual">
+          <div class="search-half">
+            <label class="search-label" for="searchInput">查找便签</label>
+            <div class="search-half-row search-input-wrap">
+              <input type="text" id="searchInput" maxlength="200" placeholder="输入内容或标签查找便签">
+              <button id="searchClearBtn" class="search-clear-btn hidden" title="清空">✕</button>
+            </div>
+          </div>
+          <div class="search-mode-control">
+            <label class="search-label" for="searchMode">匹配方式</label>
+            <select id="searchMode"><option value="exact">精确匹配</option><option value="fuzzy">模糊匹配</option></select>
+          </div>
+        </div>
+        <p id="searchHint" class="search-hint" role="status" aria-live="polite"></p>
+        <button id="clearSearchBtn" class="btn-small hidden" style="display:none!important"></button>
+      </div>
+
+      <div id="kanbanGrid" class="kanban-grid"></div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title"><span class="tape tape-sidebar-1" id="btnGuide" style="cursor:pointer" title="点击查看使用指南">智能助手</span></div>
+        <div class="cc-buttons">
+          <button id="btnTagSuggest" class="btn-cc">✨ 整理标签</button>
+          <button id="btnTagGraph" class="btn-cc">🌾 任务图谱</button>
+          <button id="btnWeeklyDigest" class="btn-cc">🍯 本周总结</button>
+          <button id="btnHabitTrack" class="btn-cc">🌻 习惯养成</button>
+          <button id="btnBlindBox" class="btn-cc btn-fun">🕯️ 任务盲盒</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section collapsible section-collapsed" id="settingsSection">
+        <button class="sidebar-title section-toggle" id="settingsToggle" type="button" aria-expanded="false" aria-controls="agentSettingsPanel"><span class="tape tape-sidebar-2">设置 <span class="arrow" aria-hidden="true">▾</span></span></button>
+        <div id="settingsPanel" class="settings-panel">
+          <div id="agentSettingsPanel" class="section-body agent-settings-panel">
+            <div class="agent-setting-row">
+              <label for="agentSelect">AI 助手</label>
+              <div class="agent-choice">
+                <select id="agentSelect" disabled aria-describedby="agentHint">
+                  <option value="cc">Claude Code</option>
+                  <option value="codex">Codex</option>
+                  <option value="codebuddy">CodeBuddy</option>
+                </select>
+              </div>
+            </div>
+            <p id="agentHint" class="agent-setting-hint" role="status" aria-live="polite"></p>
+          </div>
+          <div class="settings-daily-time">每日整理时间 <span id="dailyTimeDisplay">23:00</span></div>
+          <button id="btnScheduledTasks" class="btn-small settings-action">更多定时任务</button>
+          <button id="btnDataManagement" class="btn-small settings-action">数据与备份</button>
+          <label>主题配色</label>
+          <div class="theme-nav">
+            <button id="themePrev" class="theme-arrow" title="上一个">‹</button>
+            <select id="themeSelect">
+              <option value="gold">焦糖布丁</option>
+              <option value="cozy">慵懒晨光</option>
+              <option value="macaron">柔雾马卡龙</option>
+              <option value="berry">莓莓粉荔</option>
+              <option value="slate">湖光暖岸</option>
+              <option value="summer">晴川浅夏</option>
+              <option value="candy">糖果马卡龙</option>
+              <option value="mintchoc">薄荷生巧</option>
+              <option value="gelato">夏日冰淇淋</option>
+              <option value="blueberry">蓝莓酸奶</option>
+              <option value="spring">柠翠晴日</option>
+              <option value="mint">清新薄荷</option>
+              <option value="pinkcoast">粉蓝海岸</option>
+              <option value="coconut">蕉叶椰乳</option>
+              <option value="mintrose">薄荷粉藤</option>
+              <option value="milktea">奶茶蓝调</option>
+              <option value="greencream">青青奶霜</option>
+              <option value="springplaid">春风格纹</option>
+              <option value="traingreen">夏枝列车</option>
+              <option value="pistachio">青柠马卡龙</option>
+              <option value="icecool">清爽冰凉</option>
+              <option value="orangesoda">橙汽苏打</option>
+              <option value="appleyogurt">苹果酸奶夹</option>
+              <option value="mistmacaron">青橙马卡龙</option>
+              <option value="custom">自定义</option>
+            </select>
+            <button id="themeNext" class="theme-arrow" title="下一个">›</button>
+          </div>
+          <button id="customThemeBtn" class="btn-small">自定义主题</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section sidebar-input">
+        <div class="sidebar-title"><span class="tape tape-sidebar-3">快速记录</span></div>
+        <textarea id="memoInput" placeholder="写下你的碎碎念..." rows="3"></textarea>
+        <div class="tag-selector" id="tagSelector"></div>
+        <div class="input-actions">
+          <button id="tagManagerBtn" class="btn-small" title="标签管理">🏷️ 标签管理</button>
+          <button id="sendBtn" class="btn-primary">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="dataManagementModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3>数据与备份</h3>
+          <button id="dataManagementClose" class="modal-close" aria-label="关闭数据管理">&times;</button>
+        </div>
+        <p id="storageStatus" class="storage-status" aria-live="polite">正在读取数据…</p>
+        <p id="storagePath" class="storage-path"></p>
+        <div class="storage-actions">
+          <button id="storageBackup" class="btn-primary">立即备份</button>
+          <a href="/api/storage/export" class="btn-small" download>导出记录</a>
+          <button id="storageUpload" class="btn-small">从文件恢复</button>
+          <input id="storageBackupFile" type="file" accept=".sqlite,.db,.json" hidden>
+        </div>
+        <p class="storage-hint">每天第一次启动时会自动备份，保留最近 7 份。手动备份和恢复前的备份会单独保留。导出的记录适合查看，想恢复手帐时请使用备份文件哦～</p>
+        <p id="storageMessage" class="storage-message" role="status"></p>
+        <div id="storageBackupList" class="storage-backup-list"></div>
+      </div>
+    </div>
+
+    <!-- Tag Suggestions History Modal -->
+    <div id="tagSuggestModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3 id="tagSuggestTitle">🏷️ 标签整理建议</h3>
+          <button class="modal-close" id="tagSuggestClose">&times;</button>
+        </div>
+        <div class="tape tape-deco tape-sidebar-1" style="width:110px;top:-8px;left:40%;transform:translateX(-50%) rotate(2deg)"></div>
+        <button id="tagSuggestGenBtn" class="btn-primary">生成建议</button>
+        <div id="tagSuggestHistory" class="tag-summary-history"></div>
+      </div>
+    </div>
+
+    <!-- Graph Modal -->
+    <div id="graphModal" class="modal hidden">
+      <div class="graph-modal-frame">
+        <div class="modal-content modal-graph-analysis">
+          <button class="graph-fullscreen-btn" id="graphFullscreen" title="全屏">⤢</button>
+          <button class="modal-close" id="graphClose">&times;</button>
+          <div class="tape tape-deco tape-plaid-gold" style="width:110px;top:-8px;left:46%;transform:translateX(-50%) rotate(-1deg)"></div>
+
+          <div class="ga-controls">
+            <!-- Header: title + shared tag picker -->
+            <div class="ga-header">
+              <h3 id="graphTitle">🌾 关联图谱</h3>
+              <div class="ga-tag-row">
+                <span class="ga-tag-hint">范围</span>
+                <div class="ga-tag-picker" id="graphTagPicker"></div>
+              </div>
+              <div class="ga-range-row">
+                <label>记录日期 <input id="graphFrom" type="date" aria-label="图谱开始日期"></label>
+                <label>至 <input id="graphTo" type="date" aria-label="图谱结束日期"></label>
+                <button id="graphCollapseAll" class="btn-small" type="button">一键折叠</button>
+              </div>
+            </div>
+
+            <!-- Navigation: prev/next + meta + delete -->
+            <div class="ga-nav" id="graphNav" style="display:none">
+              <button class="ga-nav-btn" id="graphPrev">‹</button>
+              <span class="ga-nav-info" id="graphNavInfo">1 / 1</span>
+              <button class="ga-nav-btn" id="graphNext">›</button>
+              <span class="ga-nav-meta" id="graphNavMeta">
+                <span id="graphNavDate"></span>
+                <span id="graphCoverage" class="ga-coverage" aria-live="polite"></span>
+                <span id="graphNavTags" class="ga-nav-tags"></span>
+              </span>
+              <button class="ga-nav-del" id="graphDeleteCurrent" title="删除此图谱">🗑</button>
+            </div>
+          </div>
+
+          <!-- Body: left = graph, right = insights + summaries -->
+          <div class="ga-body">
+            <div class="ga-left">
+              <div class="ga-panel-label">关联图谱<span class="graph-relation-hint">悬停或选中节点查看关系</span></div>
+              <div id="graphContainer" class="graph-container"></div>
+            </div>
+            <div class="ga-divider"></div>
+            <div class="ga-right">
+              <div id="graphInsights" class="ga-insights" style="display:none">
+                <div class="ga-panel-label">💡 发散思考</div>
+                <div class="ga-insights-content" id="graphInsightsContent"></div>
+              </div>
+              <div class="ga-panel-label">主题概括与原始便签</div>
+              <div id="graphSummaryPanel" class="graph-summary-panel">
+                <p class="ga-empty-hint">选择标签后点击生成，或查看历史总结</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer actions -->
+          <div class="ga-footer">
+            <button id="graphRegenBtn" class="btn-primary">生成图谱</button>
+            <span id="graphDate" class="ga-date"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weekly Digest Modal -->
+    <div id="weeklyModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3 id="weeklyTitle">📊 本周总结</h3>
+          <button class="modal-close" id="weeklyClose">&times;</button>
+        </div>
+        <div class="tape tape-deco tape-dot-gold" style="width:100px;top:-8px;left:50%;transform:translateX(-50%) rotate(-1deg)"></div>
+        <div class="tag-summary-picker" id="weeklyTagPicker"></div>
+        <button id="weeklyGenBtn" class="btn-primary">生成本周总结</button>
+        <div id="weeklyHistory" class="tag-summary-history"></div>
+      </div>
+    </div>
+
+    <!-- Blind Box Modal -->
+    <div id="blindBoxModal" class="modal hidden">
+      <div class="modal-content modal-blindbox">
+        <button class="modal-close" id="blindboxClose">&times;</button>
+        <div class="tape tape-deco tape-stripe-gold" style="width:100px;top:-8px;left:50%;transform:translateX(-50%) rotate(-2deg)"></div>
+        <div id="blindboxStep1" class="blindbox-step">
+          <h3 id="blindboxTitle" style="text-align:center;margin-bottom:16px;color:var(--text)">🎁 选择盲盒范围</h3>
+          <p style="text-align:center;font-size:13px;color:var(--text-light);margin-bottom:16px">任务太多，不知道从哪儿开始？开一个任务盲盒吧！✨</p>
+          <div id="blindboxTagPicker" class="blindbox-tag-picker"></div>
+          <div style="text-align:center;margin-top:20px">
+            <button id="blindboxGoBtn" class="btn-primary" style="padding:10px 32px;font-size:15px">开盲盒！</button>
+          </div>
+        </div>
+        <div id="blindboxStep2" class="blindbox-step hidden">
+          <div class="blindbox-animation" id="blindboxAnimation">
+            <div class="gift-box">🎁</div>
+          </div>
+          <div id="blindboxResult" class="blindbox-result hidden">
+            <p style="text-align:center;font-size:14px;color:var(--text-light);margin-bottom:10px">抽到了 ——</p>
+            <div class="blindbox-card">
+              <p id="blindboxContent"></p>
+              <div id="blindboxTags2" class="blindbox-card-tags"></div>
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:16px">
+            <button id="blindboxAgain" class="btn-small">再来一次</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Habit Building Modal -->
+    <div id="tagSummaryModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3 id="tagSummaryTitle">🌱 习惯养成</h3>
+          <button class="modal-close" id="tagSummaryClose">&times;</button>
+        </div>
+        <div class="tape tape-deco tape-sidebar-2" style="width:100px;top:-8px;left:40%;transform:translateX(-50%) rotate(1deg)"></div>
+
+        <!-- Tabs -->
+        <div class="habit-tabs">
+          <button class="habit-tab active" data-tab="pools">🃏 卡池</button>
+          <button class="habit-tab" data-tab="draw">🎉 抽习惯</button>
+          <button class="habit-tab" data-tab="calendar">📅 打卡日历</button>
+        </div>
+
+        <!-- Panel: 卡池管理 -->
+        <div class="habit-panel" id="habitPanelPools">
+          <button type="button" id="habitWishStart" class="habit-wish-entry">
+            <span class="habit-wish-entry-icon" aria-hidden="true">💬</span>
+            <span><strong>和AI助手聊聊近期计划</strong><small>为你生成专属习惯卡池！</small></span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <section id="habitWishProgress" class="habit-wish-progress hidden" aria-label="习惯卡池生成状态">
+            <div class="habit-wish-progress-icon" aria-hidden="true"></div>
+            <div class="habit-wish-progress-copy" role="status"><strong id="habitWishProgressTitle"></strong><p id="habitWishProgressText"></p></div>
+            <button type="button" id="habitWishResume" class="btn-small">查看对话</button>
+          </section>
+          <form id="habitUploadArea" class="habit-upload-area habit-material-form" aria-labelledby="habitMaterialTitle">
+            <p id="habitMaterialTitle" class="habit-material-title">粘贴文字或上传素材，生成专属习惯卡池！</p>
+            <div id="habitMaterialModes" class="habit-material-modes hidden" role="group" aria-label="选择本次生成使用的素材">
+              <button type="button" id="habitUseText" class="habit-material-mode" aria-pressed="true">粘贴文字</button>
+              <button type="button" id="habitUseFile" class="habit-material-mode" aria-pressed="false">使用已选文件</button>
+            </div>
+            <div id="habitMaterialTextEditor" class="habit-material-text-editor">
+              <label for="habitMaterialText">把想实践的内容贴在这里</label>
+              <textarea id="habitMaterialText" rows="4" maxlength="200000" placeholder="读书摘录、学习笔记，或一段带给你启发的文字…" aria-describedby="habitMaterialModeHint"></textarea>
+            </div>
+            <div id="habitMaterialFilePreview" class="habit-material-file hidden">
+              <span class="habit-material-file-icon" aria-hidden="true">📄</span>
+              <div class="habit-material-file-copy"><strong id="habitMaterialFileName"></strong><span id="habitMaterialFileMeta"></span></div>
+              <button type="button" id="habitMaterialRemove" class="habit-material-remove" aria-label="移除已选素材">移除</button>
+            </div>
+            <p id="habitMaterialModeHint" class="habit-material-mode-hint" role="status"></p>
+            <div class="habit-material-actions">
+              <div class="habit-material-upload-choice">
+                <button type="button" id="habitMaterialPick" class="btn-small">📎 上传素材</button>
+                <span class="habit-material-types">TXT · ZIP · Word · PDF</span>
+              </div>
+              <button type="submit" id="habitMaterialSubmit" class="btn-primary" disabled>生成专属习惯卡池</button>
+            </div>
+            <input type="file" id="habitFileInput" accept=".txt,.zip,.doc,.docx,.pdf" hidden>
+            <p id="habitMaterialError" class="habit-material-error hidden" role="alert"></p>
+          </form>
+          <div id="habitUploadProgress" class="habit-upload-progress hidden" role="status">
+            <div class="habit-spinner"></div>
+            <p class="habit-progress-text">正在生成习惯卡池…</p>
+          </div>
+          <div id="habitPoolList" class="habit-pool-list"></div>
+        </div>
+
+        <!-- Panel: 抽习惯 -->
+        <div class="habit-panel hidden" id="habitPanelDraw">
+          <!-- Step 1: 选卡池 -->
+          <div id="habitDrawStep1">
+            <p class="habit-draw-hint">选择一个卡池，抽取今日习惯 ✨</p>
+            <div id="habitDrawPoolPicker" class="habit-draw-pool-picker"></div>
+            <div style="text-align:center;margin-top:16px">
+              <button id="habitDrawBtn" class="btn-primary" disabled>开始抽取</button>
+            </div>
+          </div>
+          <!-- Step 2: 动画+结果 -->
+          <div id="habitDrawStep2" class="hidden">
+            <div id="habitDrawResult" class="habit-draw-result hidden">
+              <p style="text-align:center;font-size:14px;color:var(--t-text-light);margin-bottom:10px">✨今日习惯——</p>
+              <div class="habit-result-card">
+                <p id="habitDrawContent"></p>
+              </div>
+            </div>
+            <div style="text-align:center;margin-top:16px">
+              <button id="habitDrawAgain" class="btn-small">再抽一个</button>
+              <button id="habitDrawBack" class="btn-small" style="margin-left:8px">返回选池</button>
+            </div>
+          </div>
+          <!-- 今日习惯 -->
+          <div id="habitTodaySection" class="habit-today-section hidden">
+            <div id="habitTodayList" class="habit-today-list"></div>
+          </div>
+        </div>
+
+        <!-- Panel: 打卡日历 -->
+        <div class="habit-panel hidden" id="habitPanelCalendar">
+          <div class="habit-calendar-nav">
+            <button class="habit-cal-arrow" id="habitCalPrev">‹</button>
+            <span class="habit-cal-month" id="habitCalMonth"></span>
+            <button class="habit-cal-arrow" id="habitCalNext">›</button>
+          </div>
+          <div class="habit-calendar-grid" id="habitCalendarGrid">
+            <div class="habit-cal-header">日</div>
+            <div class="habit-cal-header">一</div>
+            <div class="habit-cal-header">二</div>
+            <div class="habit-cal-header">三</div>
+            <div class="habit-cal-header">四</div>
+            <div class="habit-cal-header">五</div>
+            <div class="habit-cal-header">六</div>
+          </div>
+          <div id="habitCalendarLog" class="habit-calendar-log"></div>
+        </div>
+
+
+      </div>
+    </div>
+
+    <!-- Independent second-level habit conversation -->
+    <div id="habitWishWizard" class="modal habit-wish-modal hidden">
+      <section class="modal-content habit-wish-dialog" role="dialog" aria-modal="true" aria-labelledby="habitWishTitle" tabindex="-1">
+        <div class="habit-wish-heading">
+          <strong id="habitWishTitle">💬 聊聊近期计划</strong>
+          <button type="button" id="habitWishHide" class="btn-small" aria-label="收起计划对话">收起 ✕</button>
+        </div>
+        <p id="habitWishStep" class="habit-wish-step"></p>
+        <div class="habit-wish-dialog-body">
+          <div id="habitWishMessages" class="habit-wish-messages" role="log" aria-label="计划对话"></div>
+          <p id="habitWishStatus" class="habit-wish-status" role="status"></p>
+          <div id="habitWishOptions" class="habit-wish-options" role="group" aria-label="选择你的回答"></div>
+          <form id="habitWishForm" class="habit-wish-form">
+            <label id="habitWishInputLabel" for="habitWishInput">你的计划</label>
+            <textarea id="habitWishInput" rows="2" maxlength="500" placeholder="比如学英语、整理房间、开始画画…" required></textarea>
+            <button type="submit" id="habitWishSubmit" class="btn-primary">聊聊这个计划</button>
+          </form>
+          <div id="habitWishError" class="habit-wish-error hidden">
+            <p id="habitWishErrorText" role="alert"></p>
+            <button type="button" id="habitWishRetry" class="btn-small">再试一次</button>
+          </div>
+          <div id="habitWishSuccess" class="habit-wish-success hidden">
+            <p>✨ 30张习惯卡准备好了，今天就抽一张试试吧。</p>
+            <button type="button" id="habitWishView" class="btn-small">看看我的卡池</button>
+          </div>
+        </div>
+        <div class="habit-wish-footer"><button type="button" id="habitWishRestart" class="btn-small">换个计划</button></div>
+      </section>
+    </div>
+
+    <!-- Habit Day Detail Popover -->
+    <div id="habitDayDetailModal" class="modal hidden" style="z-index:250">
+      <div class="modal-content" style="max-width:400px">
+        <div class="modal-header">
+          <h3 id="habitDayDetailTitle">打卡详情</h3>
+          <button class="modal-close" id="habitDayDetailClose">&times;</button>
+        </div>
+        <div id="habitDayDetailList" class="habit-day-detail-list"></div>
+      </div>
+    </div>
+
+    <!-- Habit Pool Detail Modal -->
+    <div id="habitPoolDetailModal" class="modal hidden">
+      <div class="modal-content" style="max-width:460px">
+        <div class="modal-header">
+          <h3 id="habitPoolDetailTitle">卡池详情</h3>
+          <button class="modal-close" id="habitPoolDetailClose">&times;</button>
+        </div>
+        <div class="habit-pool-detail-name-row">
+          <input type="text" id="habitPoolDetailNameInput" class="habit-pool-name-input" placeholder="卡池名称">
+          <button id="habitPoolDetailNameSave" class="btn-small">保存</button>
+        </div>
+        <div id="habitPoolDetailList" class="habit-pool-detail-list"></div>
+      </div>
+    </div>
+
+    <!-- Tag Manager Modal -->
+    <div id="tagManagerModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3>🏷️ 标签管理<span class="tag-manager-hint"> - 可以自定义标签的纸胶带和emoji喔～</span></h3>
+          <button class="modal-close" id="tagManagerClose">&times;</button>
+        </div>
+        <div class="clip clip-gold" style="top:-49px;left:50%;transform:translateX(-50%)"><svg viewBox="0 0 360 175" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" fill="var(--d-clip-body-1)" d="M 180,42 A 37,37,0,0,1,217,79 L 217,120 C 255,122,316,136,334,158 L 334,166 L 26,166 L 26,158 C 44,136,105,122,143,120 L 143,79 A 37,37,0,0,1,180,42 Z M 180,62 A 16,16,0,0,1,180,94 A 16,16,0,0,1,180,62 Z"/><circle cx="180" cy="78" r="15" fill="var(--d-clip-gold-border)" opacity="0.65"/><path fill="var(--d-clip-gold-border)" opacity="0.3" d="M 26,166 Q 180,173,334,166 L 334,170 Q 180,177,26,170 Z"/></svg></div>
+        <div id="tagManagerToast" class="modal-toast hidden"></div>
+        <div class="tag-manager-scroll">
+          <div class="tag-manager-new">
+            <div class="emoji-picker-selected" id="emojiPickerSelected">🏷️</div>
+            <input type="text" id="newTagName" placeholder="标签名称">
+            <div id="newTapePicker" class="tape-picker"></div>
+            <button id="addNewTagBtn" class="btn-primary">添加</button>
+          </div>
+          <div id="emojiPicker" class="emoji-picker hidden"></div>
+          <div id="tagManagerList" class="tag-manager-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memo Detail Modal -->
+    <div id="memoDetailModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="memoDetailTitle">手帐详情</h3>
+          <button class="modal-close" id="memoDetailClose">&times;</button>
+        </div>
+        <div class="tape tape-deco tape-plaid-gold" style="width:80px;top:-8px;left:50%;transform:translateX(-50%) rotate(-1deg)"></div>
+        <div id="memoDetailTags" style="margin-bottom:12px"></div>
+        <div id="memoDetailContent" class="discuss-content"></div>
+        <div id="memoDetailTime" style="margin-top:12px;font-size:12px;color:var(--text-light)"></div>
+      </div>
+    </div>
+
+    <!-- Custom Theme Modal -->
+    <div id="customThemeModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3>自定义主题</h3>
+          <button class="modal-close" id="customThemeClose">&times;</button>
+        </div>
+        <div class="tape tape-deco tape-sidebar-1" style="width:100px;top:-8px;left:50%;transform:translateX(-50%) rotate(-1deg)"></div>
+        <div class="custom-theme-grid">
+          <label class="ct-picker">
+            <span>背景色</span>
+            <input type="color" id="ctBg" value="#FBF7E9">
+            <code class="ct-hex" data-for="ctBg">#FBF7E9</code>
+          </label>
+          <label class="ct-picker">
+            <span>卡片色</span>
+            <input type="color" id="ctCard" value="#FFFFFF">
+            <code class="ct-hex" data-for="ctCard">#FFFFFF</code>
+          </label>
+          <label class="ct-picker">
+            <span>强调色</span>
+            <input type="color" id="ctAccent" value="#E8B84B">
+            <code class="ct-hex" data-for="ctAccent">#E8B84B</code>
+          </label>
+          <label class="ct-picker">
+            <span>文字色</span>
+            <input type="color" id="ctText" value="#4a3a28">
+            <code class="ct-hex" data-for="ctText">#4a3a28</code>
+          </label>
+          <label class="ct-picker">
+            <span>边框色</span>
+            <input type="color" id="ctBorder" value="#c8b8a0">
+            <code class="ct-hex" data-for="ctBorder">#c8b8a0</code>
+          </label>
+          <label class="ct-picker">
+            <span>装饰色</span>
+            <input type="color" id="ctDeco" value="#fce888">
+            <code class="ct-hex" data-for="ctDeco">#fce888</code>
+          </label>
+        </div>
+        <div class="ct-actions">
+          <button id="ctApplyBtn" class="btn-primary">应用并保存</button>
+          <button id="ctResetBtn" class="btn-small">重置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scheduled Tasks Modal -->
+    <div id="scheduledModal" class="modal hidden">
+      <div class="modal-content modal-tag-summary">
+        <div class="modal-header">
+          <h3>定时任务</h3>
+          <button class="modal-close" id="scheduledClose">&times;</button>
+        </div>
+        <div class="tape tape-deco tape-sidebar-2" style="width:100px;top:-8px;left:50%;transform:translateX(-50%) rotate(1deg)"></div>
+        <div class="scheduled-fixed">
+          <div class="scheduled-item" style="background:var(--t-bg)">
+            <span class="sch-time">每天</span>
+            <input type="time" id="dailyTime" value="23:00" style="width:90px;font-size:13px">
+            <span class="sch-content" style="flex:1">每日整理（自动生成摘要）</span>
+            <button id="dailyTimeConfirm" class="btn-small">保存</button>
+          </div>
+        </div>
+        <div class="scheduled-new" style="margin-top:10px">
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="date" id="scheduledDate" style="flex:0 0 auto">
+            <input type="time" id="scheduledTime" style="flex:0 0 auto">
+            <input type="text" id="scheduledContent" placeholder="任务内容" style="flex:1">
+            <button id="scheduledAddBtn" class="btn-primary">添加</button>
+          </div>
+          <p style="font-size:11px;color:var(--t-text-light);margin-top:4px">通知将以「记忆手帐：」开头。不填日期则每天重复。</p>
+        </div>
+        <div id="scheduledList" class="scheduled-list"></div>
+      </div>
+    </div>
+
+    <!-- Guide Modal -->
+    <div id="guideModal" class="modal hidden onboarding-modal">
+      <section class="modal-content modal-guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle" tabindex="-1">
+        <div class="guide-banner">
+          <div class="theme-dots">
+            <span class="dot dot-1"></span>
+            <span class="dot dot-2"></span>
+            <span class="dot dot-3"></span>
+            <span class="dot dot-4"></span>
+          </div>
+          <div class="digest-bg"></div>
+          <div class="digest-main">
+            <div class="tape tape-clock tape-2" style="top:-12px;left:6px;transform:rotate(-2deg)"><span>📖 项目介绍</span></div>
+            <div class="tape tape-deco tape-4" style="width:110px;height:26px;top:-10px;right:-22px;transform:rotate(38deg)"></div>
+            <div class="tape tape-deco tape-9" style="width:100px;height:24px;top:-4px;right:-14px;transform:rotate(26deg)"></div>
+            <div class="paperclip" style="top:-12px;right:60px"></div>
+            <div class="star star-md star-gold" style="bottom:-8px;left:-6px"></div>
+            <div class="star star-sm star-light" style="bottom:4px;left:8px"></div>
+            <div class="digest-header">
+              <span class="digest-icon">📖</span>
+              <h3 id="guideTitle">记忆手帐 · 项目与功能介绍</h3>
+              <button class="modal-close" id="guideClose" aria-label="关闭详细指南，返回欢迎页" style="position:static;font-size:20px">&times;</button>
+            </div>
+            <div class="digest-body guide-body">
+              <p class="guide-intro">记忆手帐 Memo Journal 是个人便签、任务整理和习惯记录应用，提供 Mac 桌面版及连接本机服务的网页版。</p>
+              <div class="guide-section">
+                <h4>✏️ 项目介绍</h4>
+                <p>业务数据保存在本机。基础记录功能独立于 AI；AI 功能通过用户选择的 Claude Code、Codex 或 CodeBuddy CLI 调用已配置的模型服务，使用用户自己的账号与额度。</p>
+                <p>项目源码与说明：<a class="guide-github-link" href="https://github.com/AnselKocen/pls_collect_my_task" target="_blank" rel="noopener noreferrer">GitHub · AnselKocen/pls_collect_my_task ↗</a></p>
+              </div>
+              <div class="guide-section">
+                <h4>🤖 功能介绍 · 记录与 AI 整理</h4>
+                <p><b>便签管理与搜索：</b>支持新增、编辑、删除和置顶记录，通过标签分类，提供本地精确文字搜索和模糊关键词搜索，无需 AI。</p>
+                <p><b>AI 整理：</b>根据记录生成标签整理建议、每日摘要、每周总结，以及展示记录关联的任务图谱。</p>
+              </div>
+              <div class="guide-section">
+                <h4>🌻 功能介绍 · 习惯与日常功能</h4>
+                <p><b>习惯养成：</b>支持通过 AI 对话、文字或文件材料生成习惯卡池；已有卡池可进行抽卡、打卡和日历查看。</p>
+                <p><b>任务盲盒：</b>从记录中随机抽取一条便签。<b>主题与小猫：</b>支持主题切换、自定义配色、像素小猫互动及「猫咪的秘密基地」入口。</p>
+              </div>
+              <div class="guide-section">
+                <h4>🕰️ 功能介绍 · 定时与数据管理</h4>
+                <p><b>定时任务：</b>支持按计划生成每日摘要和每周总结，以及记录提醒。计划执行依赖本机服务运行。</p>
+                <p><b>数据管理：</b>提供本机数据备份、备份下载和恢复功能。每天首次启动时自动创建当日备份，保留最近七份自动备份。</p>
+              </div>
+              <div class="guide-version"><strong>当前版本 <span data-app-version>读取中…</span></strong><p>本版使用说明：网页与 Mac 版共用助手检测；启动时只做基础检查，连接测试由你手动发起。</p></div>
+              <div class="digest-actions"><button id="guideOk" class="btn-small" type="button">返回欢迎页</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="agentReadinessModal" class="modal hidden onboarding-modal">
+      <section class="modal-content agent-readiness-dialog" role="dialog" aria-modal="true" aria-labelledby="agentReadinessTitle" aria-describedby="readinessDescription" tabindex="-1">
+        <button id="agentReadinessClose" class="modal-close" type="button" aria-label="关闭助手检测">&times;</button>
+        <div class="readiness-eyebrow">你好，今天也可以从一条记录开始</div>
+        <div class="readiness-heading">
+          <div class="readiness-title"><img id="readinessCatIcon" src="favicon.svg?v=siamese-large" width="32" height="32" alt=""><h3 id="agentReadinessTitle">欢迎来到记忆手帐</h3></div>
+          <button id="readinessGuideOpen" class="readiness-guide-link" type="button">查看详细指南</button>
+        </div>
+        <div id="readinessDescription" class="readiness-description">
+          <p><span class="welcome-paw" aria-hidden="true">🐾</span>记忆手帐Memo Journal是一款结合本地记录与 AI 整理的便签和任务助手。</p>
+          <p><span class="welcome-paw" aria-hidden="true">🐾</span>你可以把它当作简单的记事本，随手记录想法、心情和待办；也可以让 AI 帮你整理记录、生成摘要、梳理任务和养成习惯。</p>
+          <p><span class="welcome-paw" aria-hidden="true">🐾</span><strong>日常记录无需 AI。</strong> <span class="welcome-paw" aria-hidden="true">🐾</span>使用 AI 功能，需要本机已安装下列任一助手的 CLI，并完成登录或认证配置。</p>
+          <p><span class="welcome-paw" aria-hidden="true">🐾</span>下方会显示本机助手的基础检测结果。<span class="welcome-paw" aria-hidden="true">🐾</span>你可以手动测试连接。</p>
+        </div>
+        <div class="readiness-toolbar"><span id="readinessSummary" role="status" aria-live="polite">正在检查本机助手…</span><button id="readinessRefresh" class="btn-small" type="button">重新检测</button></div>
+        <div id="readinessAgents" class="readiness-agents" aria-label="本机 AI 助手状态"></div>
+        <p id="readinessError" class="readiness-error hidden" role="status"></p>
+        <p class="readiness-test-note">「测试连接」会发送一条固定的简短测试消息，可能消耗少量模型额度，不包含你的记录。检测到登录状态，不代表模型已经连接成功。测试在受限环境中进行，结果仅供参考，不影响直接使用 AI 功能。</p>
+        <p class="readiness-feature-note">* 每日摘要、每周总结、标签整理、任务图谱和习惯卡池生成等功能需要 AI；日常记录、搜索、主题切换、已有卡池的抽卡和打卡等基础功能不受影响。</p>
+        <div class="readiness-footer"><span>记忆手帐 <span data-app-version></span></span><button id="agentReadinessOk" class="btn-primary" type="button">好的，我明白了。</button></div>
+      </section>
+    </div>
+
+    <!-- Custom Confirm Dialog -->
+    <div id="confirmModal" class="modal hidden" style="z-index:300">
+      <div class="modal-content confirm-dialog">
+        <div class="clip clip-gold" style="top:-49px;left:50%;transform:translateX(-50%)"><svg viewBox="0 0 360 175" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" fill="var(--d-clip-body-1)" d="M 180,42 A 37,37,0,0,1,217,79 L 217,120 C 255,122,316,136,334,158 L 334,166 L 26,166 L 26,158 C 44,136,105,122,143,120 L 143,79 A 37,37,0,0,1,180,42 Z M 180,62 A 16,16,0,0,1,180,94 A 16,16,0,0,1,180,62 Z"/><circle cx="180" cy="78" r="15" fill="var(--d-clip-gold-border)" opacity="0.65"/><path fill="var(--d-clip-gold-border)" opacity="0.3" d="M 26,166 Q 180,173,334,166 L 334,170 Q 180,177,26,170 Z"/></svg></div>
+        <p id="confirmMessage"></p>
+        <div class="confirm-actions">
+          <button id="confirmCancel" class="btn-small">取消</button>
+          <button id="confirmOk" class="btn-primary">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- App Toast -->
+    <div id="appToast" class="app-toast hidden"></div>
+
+    <!-- CC Toast Notification -->
+    <div id="ccToast" class="cc-toast hidden">
+      <div class="cc-toast-content">
+        <span id="ccToastText"></span>
+      </div>
+    </div>
+
+    <div class="app-footer">
+      <button id="btnHelp" class="memo-help-button" type="button" aria-label="欢迎与 AI 助手检测" title="欢迎与助手检测"><svg viewBox="0 0 7 9" width="14" height="18" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 1h3v1H2zM1 2h1v1H1zM5 2h1v2H5zM3 4h2v1H3zM3 5h1v1H3zM3 7h1v1H3z"/></svg></button>
+      <span class="app-copyright">© Anselkocen</span>
+    </div>
+  </div>
+
+  <div class="deco-stars" style="position:fixed;inset:0;z-index:0;pointer-events:none">
+    <div class="star star-md star-yellow" style="top:12%;left:4%"></div>
+    <div class="star star-sm star-brown" style="top:35%;left:2%"></div>
+    <div class="star star-sm star-light" style="top:65%;left:7%"></div>
+    <div class="star star-lg star-gold" style="top:82%;left:3%;opacity:0.4"></div>
+    <div class="star star-sm star-brown" style="top:22%;left:1%"></div>
+    <div class="star star-lg star-yellow" style="top:88%;left:42%;opacity:0.35"></div>
+    <div class="star star-sm star-gold" style="top:55%;left:60%"></div>
+  </div>
+
+  <script src="graph-layout.js"></script>
+  <script src="messages.js"></script>
+  <script src="cc-cat-symbols.js"></script>
+  <script src="cc-cat.js"></script>
+  <script src="cc-cat-controller.js"></script>
+  <script src="cc-cat-idle.js"></script>
+  <script src="theme-sync.js?v=1"></script>
+  <script src="onboarding.js"></script>
+  <script src="app.js"></script>
+  <script src="habit-wish.js"></script>
+  <script src="task-stream.js"></script>
+</body>
+</html>

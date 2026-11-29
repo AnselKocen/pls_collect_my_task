@@ -1,0 +1,45 @@
+.room{
+  /* Coarse fallback until the theme's traced outline is ready. Only exterior
+     paper is hidden; room colors, cat and foreground remain intact. Inline
+     SVG also works when the page is opened with file://. */
+  --room-outline:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1254 1254'%3E%3Cdefs%3E%3Cfilter id='edge' x='-5%25' y='-5%25' width='110%25' height='110%25' color-interpolation-filters='sRGB'%3E%3CfeGaussianBlur stdDeviation='1.5'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M16 351 L627 34 L1239 351 L1239 945 L631 1261 L16 945 Z' fill='white' filter='url(%23edge)'/%3E%3C/svg%3E");
+  -webkit-mask-image:var(--room-outline);mask-image:var(--room-outline);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  mask-mode:alpha;
+}
+
+/* Pixel furniture follows the same palette as the room and cat. */
+:root{--control-edge:color-mix(in srgb,var(--ink) 62%,var(--line));--control-shadow:color-mix(in srgb,var(--ink) 32%,var(--line));--control-hover:color-mix(in srgb,var(--sage) 15%,var(--surface))}
+.header-actions{display:flex;align-items:flex-end;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
+.room-theme-controls{display:flex;align-items:center;gap:12px;font-size:14px;min-width:0}
+.room-theme-controls label,.cat-location label{color:var(--muted);white-space:nowrap;line-height:1.5}
+.room-theme-picker,.location-picker,.zoom-control{position:relative;display:flex;align-items:stretch;flex:none;height:40px;border:2px solid var(--control-edge);border-radius:0;background:var(--surface);box-shadow:3px 3px 0 var(--control-shadow)}
+.pixel-arrow-button{display:flex;align-items:center;justify-content:center;width:35px;flex:none;border:0;border-radius:0;padding:0;background:var(--surface);color:var(--ink)}
+.pixel-arrow{width:14px;height:14px;fill:currentColor;shape-rendering:crispEdges}
+.next-arrow{transform:rotate(180deg)}
+.room-theme-picker select,.location-picker select{min-width:0;height:36px;border:0;border-inline:2px solid var(--control-edge);border-radius:0;padding:0 10px;background-color:var(--surface);color:var(--ink);font:inherit;font-size:14px;line-height:1.5;appearance:none;cursor:pointer;outline:none}
+.room-theme-picker select:focus,.location-picker select:focus{outline:none}
+.room-theme-picker select:focus-visible,.location-picker select:focus-visible{background-color:var(--control-hover)}
+.room-theme-picker select{width:158px}
+.location-picker select{width:178px}
+.room-theme-controls[aria-busy="true"] label{opacity:.65}
+.room-theme-error{flex-basis:100%;color:var(--ink);font-size:13px;text-align:right;max-width:390px;margin:3px 0 0;line-height:1.6}
+.footer{display:flex;flex:none;flex-direction:column;align-items:center;gap:13px;padding:9px 0 22px}
+.control-deck{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px 25px;max-width:100%}
+.toolbar,.cat-location{display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;min-width:0}
+.zoom-control button{border:0;border-radius:0;background:var(--surface);color:var(--ink);width:35px;height:36px;font-size:22px;line-height:1;padding:0}
+.zoom-control .reset{font:13px "SFMono-Regular",Consolas,monospace;font-weight:600;letter-spacing:0;width:62px;border-inline:2px solid var(--control-edge)}
+.tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 12px;border:2px solid var(--control-edge);border-radius:0;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.5;text-decoration:none;box-shadow:3px 3px 0 var(--control-shadow);white-space:nowrap}
+.tool svg{width:16px;height:16px;fill:currentColor;shape-rendering:crispEdges}
+.pixel-arrow-button:hover,.zoom-control button:not(:disabled):hover,.tool:hover,.room-theme-picker select:hover,.location-picker select:hover{background-color:var(--control-hover)}
+.pixel-arrow-button:active,.zoom-control button:not(:disabled):active{background:var(--control-hover);box-shadow:inset 2px 2px 0 var(--control-shadow);transform:translate(1px,1px)}
+.tool:active{transform:translate(3px,3px);box-shadow:none;background:var(--control-hover)}
+.cat-activity{display:flex;align-items:center;justify-content:center;width:100%;min-height:27px}
+.cat-auto-status{position:relative;display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 8px;margin:2px;background:var(--surface);color:var(--ink);font-size:12px;line-height:1.5;white-space:nowrap;box-shadow:2px 0 0 var(--control-edge),-2px 0 0 var(--control-edge),0 -2px 0 var(--control-edge),0 2px 0 var(--control-edge),2px 4px 0 var(--control-shadow)}
+.cat-auto-status::before{content:"";display:block;width:5px;height:5px;flex:none;background:var(--sage);box-shadow:1px 1px 0 var(--control-edge)}
+@media(min-width:1500px){.stage{width:min(100%,calc(100svh - 218px),1120px)}}
+@media(max-width:900px){.room-theme-controls{gap:9px}.room-theme-picker select{width:140px}.header{gap:18px}h1{font-size:20px}.tagline{letter-spacing:.3px}}
+@media(max-width:700px){.header-actions{width:100%;justify-content:flex-end}.room-theme-controls{gap:10px}.room-theme-picker select{width:158px}.room-theme-error{text-align:left;max-width:none}.footer{padding:8px 0 20px;gap:14px}.control-deck{gap:14px;flex-direction:column}.cat-location{gap:10px}.cat-auto-status{font-size:11px;padding:4px 6px}}
+.room-theme-picker:focus-within,.location-picker:focus-within{z-index:1}
+@media(max-width:370px){.room-theme-controls{width:100%;justify-content:space-between}.room-theme-picker select{width:142px}.cat-location{width:100%;gap:9px}.location-picker select{width:153px;font-size:12px}.pixel-arrow-button{width:32px}.cat-auto-status{font-size:11px}}

@@ -8,11 +8,14 @@ const source=fs.readFileSync(path.join(__dirname,'..','public','task-stream.js')
 
 function streamHarness() {
   const nodes=new Map();
+  const resultButton={hidden:true,disabled:true,dataset:{}};
+  let closeClicks=0;
   for(const id of ['ccTaskBubble']) {
     const classes=new Set();
     nodes.set(id,{
       classList:{contains:name=>classes.has(name),add:name=>classes.add(name),remove:name=>classes.delete(name)},
-      addEventListener() {},focus() {}
+      addEventListener() {},focus() {},
+      querySelector:selector=>selector==='#ccBubbleClose' ? {click(){closeClicks++;classes.add('hidden');}} : null
     });
   }
   const events=[],requests=[];
@@ -35,13 +38,13 @@ function streamHarness() {
   }
   const context={
     window,EventSource,CustomEvent,AbortController,
-    document:{hidden:false,getElementById:id=>nodes.get(id) || null,addEventListener() {},querySelectorAll:()=>[]},
+    document:{hidden:false,getElementById:id=>nodes.get(id) || null,addEventListener() {},querySelectorAll:selector=>selector.includes('[data-ai-task-details]') ? [resultButton] : []},
     fetch:()=>new Promise(resolve=>requests.push(resolve)),
     requestAnimationFrame:()=>1,
     setTimeout:()=>1,clearTimeout() {},setInterval:()=>1
   };
   vm.runInNewContext(source,context,{filename:'task-stream.js'});
-  return {window,stream,events,requests,nodes};
+  return {window,stream,events,requests,nodes,resultButton,get closeClicks(){return closeClicks;}};
 }
 
 function snapshot(revision,task,streamId='main') {
@@ -116,4 +119,25 @@ test('result navigation is limited to completed tasks outside the homepage',asyn
     assert.equal(await harness.window.openAITaskDestination({status:'completed',target:{type,id:'result'}}),true);
   }
   assert.equal(navigated.length,5);
+});
+
+test('viewing either kind of habit pool preserves the completed cat bubble and its reusable result link',async () => {
+  for(const source of ['wish','material']) {
+    const harness=streamHarness();
+    const completed={...running(),status:'completed',target:{type:'habit-pool',source,id:'saved-pool'}};
+    harness.window.navigateToAITaskResult=task=>{
+      harness.window.markAITaskDestinationViewed?.(task.target.id);
+      return true;
+    };
+    harness.stream.emit(snapshot(1,completed));
+    harness.window.updateAITaskNavigation();
+    assert.equal(harness.resultButton.hidden,false);
+    for(let visit=0;visit<2;visit++) {
+      assert.equal(await harness.window.openAITaskDestination(),true);
+      harness.window.updateAITaskNavigation();
+      assert.equal(harness.resultButton.hidden,false,'the result remains reachable after viewing it');
+      assert.equal(harness.nodes.get('ccTaskBubble').classList.contains('hidden'),false);
+      assert.equal(harness.closeClicks,0,'viewing a pool must never trigger the cat bubble close button');
+    }
+  }
 });

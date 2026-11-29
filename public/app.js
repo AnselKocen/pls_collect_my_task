@@ -45,10 +45,10 @@ function getTagTape(tag) {
 
 const TAPE_LABELS = ['黄格子','淡鹅黄','淡黄格子','深棕格子','白底横纹','白底波点','明黄格子','纯棕色','小花','白底爱心'];
 
-function formatTime(iso) {
+function formatTime(iso, includeYear = false) {
   if (!iso) return '';
   const d = new Date(iso);
-  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  return `${includeYear ? d.getFullYear() + '/' : ''}${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 }
 
 function escapeHtml(text) {
@@ -1148,6 +1148,67 @@ let graphEntryId = null;
 let graphSimulation = null;
 let graphResizeObserver = null;
 
+// Fit only the graph dialog. SVG interactions retain their logical coordinates
+// through getScreenCTM(), including the uniform CSS transform on this panel.
+{
+  const modal = document.getElementById('graphModal');
+  const frame = modal.querySelector('.graph-modal-frame');
+  const panel = modal.querySelector('.modal-graph-analysis');
+  const controls = panel.querySelector('.ga-controls');
+  const body = panel.querySelector('.ga-body');
+  const footer = panel.querySelector('.ga-footer');
+  const setStyle = (element, property, value) => {
+    if (element.style[property] !== value) element.style[property] = value;
+  };
+  let pendingFit = 0;
+  const fit = () => {
+    pendingFit = 0;
+    if (modal.classList.contains('hidden')) return;
+    const style = getComputedStyle(modal);
+    const availableWidth = Math.max(1, modal.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    const availableHeight = Math.max(1, modal.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+    const mobile = window.matchMedia('(max-width:768px)').matches;
+    const fullscreen = panel.classList.contains('graph-fullscreen');
+    const minimumScale = 0.8;
+    const naturalWidth = mobile ? availableWidth : fullscreen
+      ? Math.max(1100, availableWidth)
+      : Math.min(1100, availableWidth / minimumScale);
+    setStyle(panel, 'width', `${naturalWidth}px`);
+    const panelStyle = getComputedStyle(panel);
+    const footerStyle = getComputedStyle(footer);
+    // Read the full controls rather than resetting the panel height to auto:
+    // measuring must not reset a user's scroll position in the short layout.
+    const naturalHeight = controls.scrollHeight + parseFloat(getComputedStyle(body).flexBasis)
+      + footer.offsetHeight + parseFloat(footerStyle.marginTop)
+      + parseFloat(panelStyle.paddingTop) + parseFloat(panelStyle.paddingBottom)
+      + parseFloat(panelStyle.borderTopWidth) + parseFloat(panelStyle.borderBottomWidth);
+    const scale = mobile ? 1 : Math.max(minimumScale, Math.min(1, availableWidth / naturalWidth, availableHeight / naturalHeight));
+    const width = fullscreen ? availableWidth / scale : naturalWidth;
+    const height = fullscreen ? availableHeight / scale : Math.min(naturalHeight, availableHeight / scale);
+    setStyle(panel, 'width', `${width}px`);
+    setStyle(panel, 'height', `${height}px`);
+    setStyle(panel, 'transform', `scale(${scale})`);
+    setStyle(frame, 'width', `${width * scale}px`);
+    setStyle(frame, 'height', `${height * scale}px`);
+  };
+  const scheduleFit = () => {
+    if (!pendingFit) pendingFit = requestAnimationFrame(fit);
+  };
+  window.addEventListener('resize', scheduleFit);
+  window.visualViewport?.addEventListener('resize', scheduleFit);
+  // Covers opening from either the sidebar or a completed cat task, tag/date
+  // changes, history navigation and the fullscreen toggle without AI requests.
+  new MutationObserver(scheduleFit).observe(modal, {
+    subtree:true, childList:true, characterData:true,
+    attributes:true, attributeFilter:['class', 'hidden']
+  });
+  const observer = new ResizeObserver(scheduleFit);
+  observer.observe(modal);
+  observer.observe(controls);
+  observer.observe(footer);
+  document.fonts?.ready.then(scheduleFit);
+}
+
 // Markdown helper — uses marked.js if loaded, falls back to escaped text
 function renderMarkdown(text) {
   if (!text) return '';
@@ -1252,23 +1313,23 @@ function renderCurrentGraph() {
   if(graphEntryId !== entry.id){graphEntryId=entry.id;graphCollapsed=false;}
   document.getElementById('graphCollapseAll').textContent=graphCollapsed ? '全部展开' : '一键折叠';
   document.getElementById('graphCollapseAll').disabled=!entry.nodes?.length;
-  document.getElementById('graphCoverage').textContent=entry.coverage
-    ? `已分析 ${entry.coverage.processedCount}/${entry.coverage.matchedCount} 条便签 · ${entry.coverage.batchCount} 批${entry.coverage.from || entry.coverage.to ? ` · ${entry.coverage.from || '不限开始'} 至 ${entry.coverage.to || '不限结束'}` : ''}`
-    : '这是之前留下的图谱哦～点「生成图谱」可以重新整理最近的记录～';
   // Nav
   const nav = document.getElementById('graphNav');
   nav.style.display = graphHistory.length > 0 ? 'flex' : 'none';
   document.getElementById('graphNavInfo').textContent = `${graphIndex + 1} / ${graphHistory.length}`;
   document.getElementById('graphPrev').disabled = graphIndex <= 0;
   document.getElementById('graphNext').disabled = graphIndex >= graphHistory.length - 1;
-  // Meta: date + tags
-  const metaEl = document.getElementById('graphNavMeta');
-  const dateStr = entry.generatedAt ? formatTime(entry.generatedAt) : '';
+  // Keep each saved graph's date and analysis counts together.
+  const dateStr = entry.generatedAt ? formatTime(entry.generatedAt, true) : '';
+  document.getElementById('graphNavDate').textContent = dateStr;
+  document.getElementById('graphCoverage').textContent=entry.coverage
+    ? `${dateStr ? '· ' : ''}已分析 ${entry.coverage.processedCount}/${entry.coverage.matchedCount} 条便签 · ${entry.coverage.batchCount} 批${entry.coverage.from || entry.coverage.to ? ` · ${entry.coverage.from || '不限开始'} 至 ${entry.coverage.to || '不限结束'}` : ''}`
+    : '';
   const tagsHtml = (entry.tags || []).map(t => {
     const ci = tagColorIndex(t);
     return `<span class="ga-meta-tag tag-color-${ci}">${t}</span>`;
   }).join('');
-  metaEl.innerHTML = `<span>${dateStr}</span>${tagsHtml}`;
+  document.getElementById('graphNavTags').innerHTML = tagsHtml;
   // Graph
   renderGraph(entry);
   // Insights

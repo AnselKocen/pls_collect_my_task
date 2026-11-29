@@ -9,6 +9,10 @@
     "build:mac": "electron-builder --mac",
     "build:win": "electron-builder --win",
     "build:cat-sanctuary": "node scripts/build-cat-sanctuary.js",
+    "build:demo": "node scripts/build-demo.js",
+    "check:demo": "node scripts/build-demo.js --check",
+    "preview:demo": "node scripts/preview-demo.js",
+    "test:demo:ui": "electron test/demo-ui-smoke.js",
     "test": "node --test test/*.test.js"
   },
   "build": {

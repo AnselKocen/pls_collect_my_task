@@ -84,7 +84,6 @@
     // A task can open its saved pool before this request's final response is
     // read. Remember the ID now so that late response cannot revive the notice.
     viewedPoolIds.add(poolId);
-    window.markAITaskDestinationViewed?.(poolId);
     if (state.pool?.id === poolId) render();
   }
 
