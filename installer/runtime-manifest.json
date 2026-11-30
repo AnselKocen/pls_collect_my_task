@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "version": "22.23.5",
+    "minimumVersion": "22.16.0",
+    "supportedMajors": [
+      22,
+      24
+    ],
+    "platforms": {
+      "darwin-arm64": {
+        "url": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-darwin-arm64.tar.gz",
+        "sha256": "e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d",
+        "archiveRoot": "node-v22.23.5-darwin-arm64",
+        "executable": "bin/node",
+        "fallbackUrls": [
+          "https://cdn.npmmirror.com/binaries/node/v22.23.5/node-v22.23.5-darwin-arm64.tar.gz",
+          "https://registry.npmmirror.com/-/binary/node/v22.23.5/node-v22.23.5-darwin-arm64.tar.gz"
+        ]
+      },
+      "darwin-x64": {
+        "url": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-darwin-x64.tar.gz",
+        "sha256": "c53383238206b9ae4db23c5d8a63645e2e753bec8ab51a49cc81939aa64e9422",
+        "archiveRoot": "node-v22.23.5-darwin-x64",
+        "executable": "bin/node",
+        "fallbackUrls": [
+          "https://cdn.npmmirror.com/binaries/node/v22.23.5/node-v22.23.5-darwin-x64.tar.gz",
+          "https://registry.npmmirror.com/-/binary/node/v22.23.5/node-v22.23.5-darwin-x64.tar.gz"
+        ]
+      },
+      "win32-x64": {
+        "url": "https://nodejs.org/dist/v22.23.5/win-x64/node.exe",
+        "sha256": "247e9693d316da9857e44990e5e11709f596f18112251b8026ec6eed80bdf38a",
+        "executable": "node.exe",
+        "fallbackUrls": [
+          "https://cdn.npmmirror.com/binaries/node/v22.23.5/win-x64/node.exe",
+          "https://registry.npmmirror.com/-/binary/node/v22.23.5/win-x64/node.exe"
+        ]
+      },
+      "win32-arm64": {
+        "url": "https://nodejs.org/dist/v22.23.5/win-arm64/node.exe",
+        "sha256": "c2eaa48231229b966bfef21554df203221862a9fc94ec2a6908aad5eaa6c0ba0",
+        "executable": "node.exe",
+        "fallbackUrls": [
+          "https://cdn.npmmirror.com/binaries/node/v22.23.5/win-arm64/node.exe",
+          "https://registry.npmmirror.com/-/binary/node/v22.23.5/win-arm64/node.exe"
+        ]
+      }
+    }
+  }
+}

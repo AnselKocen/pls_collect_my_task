@@ -15,13 +15,13 @@ if(process.argv.includes('status') && (process.argv.includes('auth') || process.
 const appServer=process.argv.includes('app-server');
 const acp=process.argv.includes('acp');
 const streaming=process.argv.includes('stream-json');
-let modelProvider,promptRequestId,threadConfig;
+let modelProvider,promptRequestId,threadConfig,turnConfig;
 const write=row => process.stdout.write(JSON.stringify(row)+'\n');
 const mode=() => process.env.MEMO_FAKE_CC_INVALID_FILE && fs.existsSync(process.env.MEMO_FAKE_CC_INVALID_FILE) ? fs.readFileSync(process.env.MEMO_FAKE_CC_INVALID_FILE,'utf8') : '';
 function run(prompt) {
   const task=prompt.startsWith('Connection test only.') ? 'connection-test' : prompt.match(/^TASK=([^\n]+)/m)?.[1] || 'habit-pool';
   const input=task==='connection-test' ? {prompt} : task==='habit-pool' ? {book:prompt} : JSON.parse(prompt.split('\nINPUT_JSON\n')[1].split('\nEND_INPUT_JSON')[0]);
-  if(process.env.MEMO_FAKE_CC_CAPTURE)fs.appendFileSync(process.env.MEMO_FAKE_CC_CAPTURE,JSON.stringify({task,input,agent:process.env.MEMO_FAKE_AGENT,argv:process.argv.slice(2),modelProvider,...(task==='connection-test' ? {cwd:process.cwd(),threadConfig} : {})})+'\n');
+  if(process.env.MEMO_FAKE_CC_CAPTURE)fs.appendFileSync(process.env.MEMO_FAKE_CC_CAPTURE,JSON.stringify({task,input,agent:process.env.MEMO_FAKE_AGENT,argv:process.argv.slice(2),modelProvider,...(task==='connection-test' ? {cwd:process.cwd(),threadConfig,turnConfig} : {})})+'\n');
   if(process.env.MEMO_FAKE_CC_MARKER)fs.writeFileSync(process.env.MEMO_FAKE_CC_MARKER,'started');
   setTimeout(() => {
     const setting=mode();
@@ -91,6 +91,7 @@ process.stdin.on('data',data => {
       write({id:row.id,result:{thread:{id:'fake-thread'}}});
     }
     else if(row.method==='turn/start') {
+      turnConfig=row.params;
       write({id:row.id,result:{turn:{id:'fake-turn'}}});
       run(row.params.input.filter(item=>item.type==='text').map(item=>item.text).join(''));
     }

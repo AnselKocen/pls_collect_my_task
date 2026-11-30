@@ -7038,6 +7038,11 @@ button[title="编辑"] { transform:scaleX(-1); }
 .deco-stars { pointer-events:none; }
 
 /* === Footer === */
+.demo-notice { position:absolute; top:-10px; left:82px; right:0; z-index:2; height:22px; display:flex; align-items:center; gap:4px; color:var(--t-text-light); font-family:inherit; font-size:14px; line-height:22px; white-space:nowrap; }
+.demo-notice-copy { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.demo-notice a { flex-shrink:0; color:var(--t-text); text-decoration:underline; text-underline-offset:3px; }
+.demo-notice a:hover { color:var(--t-accent-dark); }
+.demo-notice a:focus-visible { outline:2px solid var(--t-primary); outline-offset:3px; }
 .app-footer {
   position:fixed; bottom:0; left:0; right:0; z-index:50;
   height:var(--app-footer-height);
@@ -7045,6 +7050,8 @@ button[title="编辑"] { transform:scaleX(-1); }
   display:flex; align-items:center; justify-content:flex-end;
   padding-right:20px;
 }
+.app-footer-start { display:flex; align-items:center; gap:10px; margin-right:auto; min-width:0; }
+.demo-footer-label { color:#fff; font-family:inherit; font-size:12px; letter-spacing:.5px; white-space:nowrap; }
 .app-copyright {
   font-size:11px; color:rgba(255,255,255,0.75);
   letter-spacing:0.5px;

@@ -17,6 +17,9 @@ const report = { checks: [], errors: [], unexpectedRequests: [], missingAssets: 
 const additionalWindows = [];
 const productionTheme = JSON.stringify({ theme: 'blueberry', updatedAt: Date.now(), source: 'production-fixture' });
 const productionDismissed = 'production-readiness-fixture';
+const releasesUrl = 'https://github.com/AnselKocen/pls_collect_my_task/releases';
+const demoCliDescription = '使用 AI 功能，需要本机已安装 Claude Code / Codex / CodeBuddy 任一助手的 CLI，并完成登录或认证配置。';
+const demoWelcomeDescription = '本页面为 Demo 体验版，页面样式和交互方式与正式版保持一致。AI 功能使用模拟数据；使用正式版时，会真实调用你配置的 AI 助手。你可以先在这里逛一逛，感受一下记忆手帐的样子。🐾';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json' };
 const collectConsoleErrors = (prefix = '') => event => {
@@ -230,12 +233,60 @@ async function checkGraphHistoryMetadata() {
   await read(`graphHistory.pop();graphIndex=window.__demoGraphIndex;renderCurrentGraph()`);
   passed('each graph history shows its year and analysis beside its navigation date, without a legacy warning or separate statistics row');
 }
+async function assertNoAssistantDetection() {
+  assert.deepEqual(await read(`window.__MEMO_DEMO__.requests.filter(request=>request.path==='/api/ai/readiness'||request.path.startsWith('/api/ai/readiness/'))`), [], 'demo must not inspect or test the visitor\'s installed assistants');
+}
+async function checkDemoWelcome() {
+  await until(`!document.getElementById('agentReadinessModal').classList.contains('hidden') && document.getElementById('demoReadinessNotice').getClientRects().length>0`);
+  assert.equal(await read(`document.getElementById('readinessCliDescription').textContent.trim()`), demoCliDescription);
+  assert.equal(await read(`document.getElementById('demoReadinessNotice').textContent.trim()`), demoWelcomeDescription);
+  assert.equal(await read(`document.querySelector('#agentReadinessModal [role="dialog"]').innerText.includes('日常记录无需 AI。')`), true);
+  assert.doesNotMatch(await read(`document.querySelector('#agentReadinessModal [role="dialog"]').innerText`), /重新检测|测试连接|下方会显示本机助手|正在检查本机助手/);
+  assert.equal(await read(`[...document.querySelectorAll('[data-production-only]')].some(element=>element.getClientRects().length>0)`), false);
+  assert.equal(await read(`document.querySelectorAll('#readinessAgents .readiness-agent').length`), 0, 'demo must not manufacture detected assistant cards');
+  await assertNoAssistantDetection();
+}
+async function checkDemoChrome() {
+  const presentation = await read(`(()=>{
+    const notice=document.getElementById('demoNotice'),label=document.getElementById('demoFooterLabel'),help=document.getElementById('btnHelp'),link=notice.querySelector('a'),banner=document.getElementById('digestBanner');
+    const layout=()=>[banner,document.querySelector('.filter-bar')].map(element=>element.getBoundingClientRect().toJSON());
+    const before=layout(),originalStyle=notice.style.cssText;
+    notice.style.setProperty('display','none','important');const withoutNotice=layout();notice.style.cssText=originalStyle;
+    return {noticeVisible:notice.getClientRects().length>0,noticePosition:getComputedStyle(notice).position,noticeInBanner:notice.parentElement===banner,notice:notice.getBoundingClientRect().toJSON(),dots:banner.querySelector('.theme-dots').getBoundingClientRect().toJSON(),layoutUnchanged:JSON.stringify(before)===JSON.stringify(withoutNotice),noticeText:notice.textContent,noticeFont:getComputedStyle(notice).fontFamily,bodyFont:getComputedStyle(document.body).fontFamily,noticeColor:getComputedStyle(notice).color,href:link.href,target:link.target,rel:link.rel,link:link.getBoundingClientRect().toJSON(),label:label.textContent.trim(),labelVisible:label.getClientRects().length>0,labelInFooter:!!label.closest('.app-footer'),help:help.getBoundingClientRect().toJSON(),svg:help.querySelector('svg').getBoundingClientRect().toJSON(),footer:help.closest('.app-footer').getBoundingClientRect().toJSON()};
+  })()`);
+  assert.equal(presentation.noticeVisible, true);
+  assert.equal(presentation.noticeInBanner, true);
+  assert.equal(presentation.noticePosition, 'absolute', 'demo notice floats without taking up layout space');
+  assert.ok(presentation.notice.left >= presentation.dots.right, 'demo notice sits to the right of the theme dots');
+  assert.ok(Math.abs(presentation.notice.top+presentation.notice.height/2-presentation.dots.top-presentation.dots.height/2)<1, 'demo notice and theme dots share the same row');
+  assert.equal(presentation.layoutUnchanged, true, 'showing or hiding the floating demo notice must not move or resize the digest or filter area');
+  assert.ok(presentation.link.left>=presentation.notice.left-1 && presentation.link.right<=presentation.notice.right+1, 'release link stays fully visible even on narrow screens');
+  assert.match(presentation.noticeText, /Demo 体验版/);
+  assert.equal(presentation.noticeText.replace(/\s+/g,' ').trim(), '这是 Demo 体验版。想体验完整功能，可以 前往 GitHub 下载正式版');
+  assert.equal(presentation.noticeFont, presentation.bodyFont, 'demo banner uses the journal font');
+  assert.equal(presentation.href, releasesUrl);
+  assert.equal(presentation.target, '_blank');
+  for (const value of ['noopener','noreferrer']) assert.ok(presentation.rel.split(/\s+/).includes(value));
+  assert.equal(presentation.label, 'Demo 试用版');
+  assert.equal(presentation.labelVisible, true);
+  assert.equal(presentation.labelInFooter, true);
+  assert.ok(Math.abs(presentation.help.width - 19.44) < .1 && Math.abs(presentation.help.height - 19.44) < .1, 'help circle is 81% of its former 24px size');
+  assert.ok(Math.abs(presentation.svg.width - 11.34) < .1 && Math.abs(presentation.svg.height - 14.58) < .1, 'the question mark shrinks with its circle');
+  assert.ok(presentation.help.top >= presentation.footer.top && presentation.help.bottom <= presentation.footer.bottom, 'smaller help has room inside the footer');
+  return presentation;
+}
 async function boot() {
   await until(`window.__MEMO_DEMO__ && typeof agentStatusKnown!=='undefined' && agentStatusKnown && aiState.configured && memos.length>0 && document.getElementById('ccScene').querySelector('svg')`);
-  await until(`window.MemoOnboarding && document.querySelector('#readinessAgents .readiness-agent')`);
+  await until(`window.MemoOnboarding && document.getElementById('demoReadinessNotice').getClientRects().length>0`);
+  await checkDemoWelcome();
+  await shot('demo-welcome');
   await click('#agentReadinessOk');
+  await until(`document.getElementById('agentReadinessModal').classList.contains('hidden')`);
+  const presentation = await checkDemoChrome();
+  passed('demo has a themed release banner, trial label and smaller footer help; welcome skips assistant detection');
   await instrument();
   await assertCatOnlyNavigation();
+  return presentation;
 }
 async function task(trigger, type, options = {}) {
   const previous = await read('window._ccLatestTask?.id || null');
@@ -304,7 +355,7 @@ async function run() {
   // shorter simulated delay so the remaining task matrix runs quickly.
   const demoURL = new URL(win.webContents.getURL()); demoURL.searchParams.set('demoDelay', '180');
   await win.loadURL(demoURL.href);
-  await boot();
+  const initialDemoChrome = await boot();
   assert.equal(await read(`document.documentElement.dataset.theme || 'gold'`), 'gold', 'demo must not consume the real app theme key');
   assert.equal(await read(`localStorage.getItem('memo:theme-selection:v1')`), productionTheme);
   assert.equal(await read(`localStorage.getItem('memo:agent-readiness:dismissed')`), productionDismissed);
@@ -465,6 +516,7 @@ async function run() {
   await until(`settings.agent==='codex' && aiState.agent==='codex'`);
   await read(`document.getElementById('themeSelect').value='mintchoc';document.getElementById('themeSelect').dispatchEvent(new Event('change',{bubbles:true}));`);
   await until(`document.documentElement.dataset.theme==='mintchoc'`);
+  assert.notEqual((await checkDemoChrome()).noticeColor, initialDemoChrome.noticeColor, 'demo notice text follows the selected journal theme');
   await click('#btnScheduledTasks'); await fill('#scheduledContent', '离线演示提醒'); await fill('#scheduledTime', '23:59'); await click('#scheduledAddBtn');
   await until(`document.getElementById('scheduledList').textContent.includes('离线演示提醒')`);
   await click('#scheduledClose'); await click('#btnDataManagement'); await until(`document.getElementById('storageStatus').textContent.includes('便签')`);
@@ -479,6 +531,16 @@ async function run() {
   await instrument();
   await until(`typeof _ccCtrl.getIdlePlan==='function'`);
   assert.equal(await read(`document.getElementById('ccTaskBubble').classList.contains('hidden')`), true, 'reload should preserve the existing behavior of not restoring old completion bubbles');
+  assert.equal(await read(`document.getElementById('agentReadinessModal').classList.contains('hidden')`), true, 'dismissed demo welcome stays closed on reload');
+  await click('#btnHelp');
+  await checkDemoWelcome();
+  await click('#readinessGuideOpen');
+  await until(`!document.getElementById('guideModal').classList.contains('hidden')`);
+  await click('#guideOk');
+  await checkDemoWelcome();
+  await click('#agentReadinessClose');
+  await until(`document.getElementById('agentReadinessModal').classList.contains('hidden')`);
+  await assertNoAssistantDetection();
   await assertCatOnlyNavigation();
   passed('browser-local settings and sample changes survive reload');
 
@@ -523,6 +585,7 @@ async function run() {
 
   for (const width of [1200, 390]) {
     win.setContentSize(width, 900); await pause(120);
+    await checkDemoChrome();
     const layout = await read(`({width:innerWidth,scroll:document.documentElement.scrollWidth})`);
     assert.ok(layout.scroll <= layout.width + 1, 'page overflow at width ' + width + ': ' + JSON.stringify(layout));
     await shot('homepage-' + width);
@@ -545,6 +608,8 @@ async function run() {
     await pause(30);
   }
   assert.equal(fileReady, true, 'file:// direct opening must boot the full mock');
+  assert.equal(await fileRead(`document.getElementById('demoReadinessNotice').textContent.trim()`), demoWelcomeDescription);
+  assert.deepEqual(await fileRead(`window.__MEMO_DEMO__.requests.filter(request=>request.path==='/api/ai/readiness'||request.path.startsWith('/api/ai/readiness/'))`), [], 'file:// demo must also skip assistant detection');
   await fileRead(`document.getElementById('agentReadinessOk').click();document.getElementById('digestRegenBtn').click()`);
   let fileTaskComplete = false;
   for (let i = 0; i < 300; i++) {
@@ -557,6 +622,7 @@ async function run() {
   assert.deepEqual(report.unexpectedRequests, [], 'demo must never reach a real API or remote asset');
   assert.deepEqual(report.missingAssets, [], 'all packaged resources must exist');
   assert.deepEqual(report.errors, [], 'no runtime errors or CSP violations');
+  await assertNoAssistantDetection();
   passed('all demonstrated features run without API network, external assets, or console errors');
   report.ok = true;
 }

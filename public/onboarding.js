@@ -3,14 +3,29 @@
   const guide = document.getElementById('guideModal');
   const readiness = document.getElementById('agentReadinessModal');
   if (!guide || !readiness) return;
+  const isDemo = Boolean(window.__MEMO_DEMO__);
   const DISMISSED_KEY = 'memo:agent-readiness:dismissed';
+  const LAUNCH_KEY = 'memo:agent-readiness:shown-launch';
+  const requestedLaunch = new URL(location.href).searchParams.get('launch');
+  const launchId = requestedLaunch && /^[a-zA-Z0-9_-]{1,128}$/.test(requestedLaunch) ? requestedLaunch : null;
   const names = {cc:'Claude Code',codex:'Codex',codebuddy:'CodeBuddy'};
   const labels = {missing:'本机未检测到 CLI',logged_out:'本机未检测到 CLI 登录状态',detected:'已检测到登录状态，尚未测试连接',unknown:'已检测到 CLI，登录状态未确认'};
   let snapshot = null, active = null, opener = null, busy = false;
   let started = false, refreshing = false, testing = null, poll = null;
   let requestSequence = 0, closedWhileLoading = false, reconnecting = null;
+  if (isDemo) {
+    for (const el of document.querySelectorAll('[data-demo-only]')) el.classList.remove('hidden');
+    for (const el of document.querySelectorAll('[data-production-only]')) el.classList.add('hidden');
+    document.getElementById('readinessCliDescription').textContent='使用 AI 功能，需要本机已安装 Claude Code / Codex / CodeBuddy 任一助手的 CLI，并完成登录或认证配置。';
+    document.getElementById('agentReadinessClose').setAttribute('aria-label','关闭欢迎介绍');
+    document.getElementById('btnHelp').setAttribute('aria-label','欢迎与 Demo 体验说明');
+    document.getElementById('btnHelp').title='欢迎与 Demo 体验说明';
+    for (const el of document.querySelectorAll('[data-app-version]')) el.textContent='Demo 试用版';
+  }
   function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
   function write(key,value) { try { localStorage.setItem(key,value); } catch {} }
+  function shownLaunch() { try { return sessionStorage.getItem(LAUNCH_KEY); } catch { return null; } }
+  function rememberLaunch() { try { sessionStorage.setItem(LAUNCH_KEY,launchId); } catch {} }
   function visible(modal) { return !modal.classList.contains('hidden'); }
   function errorText(text='') {
     const el=document.getElementById('readinessError');
@@ -82,6 +97,7 @@
     return data;
   }
   async function load(refresh=false) {
+    if(isDemo)return;
     const sequence=++requestSequence;
     if(refresh){refreshing=true;render();}
     try {
@@ -94,6 +110,7 @@
     }
   }
   async function testAgent(id) {
+    if(isDemo)return;
     if(testing || refreshing || busy || !snapshot?.agents.some(agent => agent.id===id && agent.canTest))return;
     clearTimeout(poll);++requestSequence;
     testing=id;errorText();render();
@@ -103,18 +120,37 @@
   }
   function openHelp() {
     closedWhileLoading=false;show(readiness);
-    if(!snapshot || !testing)load(false).catch(() => {});
+    if(!isDemo && (!snapshot || !testing))load(false).catch(() => {});
   }
   function openGuide() {show(guide);}
   async function start() {
     if(started)return;started=true;
+    if(isDemo) {
+      // The demo welcomes visitors without pretending to inspect their device.
+      snapshot={serviceId:'memo-journal-demo-welcome-v2'};
+      const freshLaunch=Boolean(launchId && shownLaunch()!==launchId);
+      if(freshLaunch)rememberLaunch();
+      if(freshLaunch || read(DISMISSED_KEY)!==snapshot.serviceId)show(readiness);
+      return;
+    }
     render();
+    const freshLaunch=Boolean(launchId && shownLaunch()!==launchId);
+    if(freshLaunch) {
+      // The launcher supplies a new token for each explicit open. Mark it when
+      // shown so refreshing the same tab never forces the user to dismiss twice.
+      rememberLaunch();show(readiness);
+    }
     try {
-      const data=await load(false);
-      if(read(DISMISSED_KEY)!==data.serviceId && !active)show(readiness);
+      let data;
+      if(freshLaunch) {
+        // A basic CLI/auth check sends no model prompt. If an AI task currently
+        // owns the lock, display cached readiness instead and keep × usable.
+        try {data=await load(true);} catch {data=await load(false);}
+      } else {data=await load(false);}
+      if(!launchId && !data.backgroundDetection && read(DISMISSED_KEY)!==data.serviceId && !active)show(readiness);
     } catch {
       for(const el of document.querySelectorAll('[data-app-version]'))el.textContent='版本暂不可用';
-      if(!active && !closedWhileLoading)show(readiness);
+      if(!active && !closedWhileLoading && !launchId)show(readiness);
     }
   }
   document.getElementById('btnHelp').addEventListener('click',openHelp);
@@ -126,7 +162,7 @@
   document.getElementById('guideOk').addEventListener('click',closeGuide);
   document.getElementById('agentReadinessClose').addEventListener('click',dismissDetection);
   document.getElementById('agentReadinessOk').addEventListener('click',dismissDetection);
-  document.getElementById('readinessRefresh').addEventListener('click',() => load(true).catch(() => {}));
+  if(!isDemo)document.getElementById('readinessRefresh').addEventListener('click',() => load(true).catch(() => {}));
   for(const modal of [guide,readiness])modal.addEventListener('click',event=>{if(event.target===modal)(modal===guide ? closeGuide : dismissDetection)();});
   document.addEventListener('keydown',event=>{
     if(!active || !visible(active))return;
@@ -140,10 +176,11 @@
     }
   });
   window.MemoOnboarding=Object.freeze({start,open:openHelp,updateAIStatus(status){
+    if(isDemo)return;
     busy=Boolean(status.busy || status.maintenance);if(snapshot)render();
     if(started && snapshot && status.serviceId && status.serviceId!==snapshot.serviceId && reconnecting!==status.serviceId) {
       reconnecting=status.serviceId;
-      load(false).then(data=>{if(read(DISMISSED_KEY)!==data.serviceId && !visible(guide))show(readiness);}).catch(()=>{}).finally(()=>{reconnecting=null;});
+      load(false).then(data=>{if(!data.backgroundDetection && read(DISMISSED_KEY)!==data.serviceId && !visible(guide))show(readiness);}).catch(()=>{}).finally(()=>{reconnecting=null;});
     }
   }});
 })();

@@ -2696,6 +2696,7 @@ async function renderScheduledList() {
 if (!window.electronAPI) {
   setInterval(async () => {
     try {
+      if (!agentStatusKnown || aiState.notificationsManaged) return;
       const data = await fetch('/api/scheduled/pending').then(r => r.json());
       if (data.pending && data.pending.length > 0) {
         data.pending.forEach(p => {

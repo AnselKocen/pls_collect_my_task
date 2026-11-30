@@ -1,12 +1,13 @@
 .memo-help-button {
   margin-left: 16px;
-  margin-right: auto;
+  margin-right: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 19.44px;
+  height: 19.44px;
+  flex-shrink: 0;
   padding: 0;
-  border: 2px solid currentColor;
+  border: 1.62px solid currentColor;
   border-radius: 50%;
   background: transparent;
   color: #fff;
@@ -15,7 +16,7 @@
   outline: none;
   cursor: pointer;
 }
-.memo-help-button svg { display: block; width: 14px; height: 18px; }
+.memo-help-button svg { display: block; width: 11.34px; height: 14.58px; }
 .memo-help-button:hover { color: #fff; background: rgba(255,255,255,.12); }
 .memo-help-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; background: rgba(255,255,255,.2); animation-play-state: paused; }
 @keyframes memo-help-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
@@ -65,6 +66,7 @@ body.onboarding-open { overflow: hidden; }
 .readiness-test-note, .readiness-feature-note { font-size: 12px; line-height: 1.85; color: var(--t-text-light); margin: 16px 0 0; }
 .readiness-feature-note { border-top: 1px dashed var(--t-border-light); padding-top: 14px; color: var(--t-text); }
 .readiness-error { font-size: 12px; line-height: 1.7; color: var(--t-text); padding: 10px 12px; border: 1px dashed var(--t-border); margin: 12px 0 0; }
+.demo-readiness-notice { padding: 14px; border: 1.5px solid var(--t-border-light); background: var(--t-bg); color: var(--t-text); font-size: 13px; line-height: 1.85; }
 .readiness-footer { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-top: 22px; }
 .readiness-footer > span { font-size: 11px; color: var(--t-text-light); }
 .onboarding-modal button:disabled { opacity: .55; cursor: wait; }

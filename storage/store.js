@@ -7,6 +7,7 @@ const { DatabaseSync } = require('node:sqlite');
 const createDefaults = require('./defaults');
 const { VERSION, APPLICATION_ID, migrations } = require('./schema');
 const { searchScore } = require('./search');
+const { localDate, parseLocalDate } = require('../tasks/dates');
 
 const FILES = {
   memos: 'memos.json', settings: 'settings.json', suggestions: 'ai_suggestions.json',
@@ -324,22 +325,117 @@ class Store {
 
   fireReminders(date, time, firedAt) {
     return this.transaction(() => {
-      const minute = `${date}T${time}`;
-      if (this.meta('lastReminderMinute') === minute) return 0;
+      // A persisted occurrence marker belongs to a task and calendar date, not
+      // to the last polling minute. This also permits additions during a minute
+      // that an earlier empty poll has already checked.
+      const nowMinute = `${date}T${time}`;
       let count = 0;
       this.update('scheduled', data => {
-        const due = data.tasks.filter(task => task.time === time && (!task.date || task.date === date));
-        if (due.length) {
+        const once = new Set();
+        for (const task of data.tasks) {
+          if (typeof task.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(task.time)) continue;
+          let occurrence;
+          if (task.date) {
+            try { parseLocalDate(task.date); } catch { continue; }
+            occurrence = task.date;
+          } else {
+            const candidate = parseLocalDate(date);
+            if (time < task.time) candidate.setDate(candidate.getDate() - 1);
+            occurrence = localDate(candidate);
+            const created = new Date(typeof task.createdAt === 'string' ? task.createdAt : NaN);
+            let start;
+            if (Number.isFinite(created.getTime())) start = `${localDate(created)}T${String(created.getHours()).padStart(2,'0')}:${String(created.getMinutes()).padStart(2,'0')}`;
+            else {
+              // Legacy tasks without creation time start being observed now,
+              // rather than replaying an unknown number of historical days.
+              if (typeof task.reminderStartLocal !== 'string' || !/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(task.reminderStartLocal)) task.reminderStartLocal = nowMinute;
+              start = task.reminderStartLocal;
+            }
+            if (`${occurrence}T${task.time}` < start) continue;
+            if (typeof task.lastNotifiedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.lastNotifiedDate) && occurrence <= task.lastNotifiedDate) continue;
+          }
+          if (`${occurrence}T${task.time}` > nowMinute) continue;
           if (!data.pending) data.pending = [];
-          due.forEach(task => data.pending.push({ id:task.id, message:`记忆手帐：${task.content}`, firedAt }));
-          const oneTime = new Set(due.filter(task => task.date).map(task => task.id));
-          data.tasks = data.tasks.filter(task => !oneTime.has(task.id));
+          const alreadyQueued = data.pending.some(notification => {
+            if (notification.id !== task.id) return false;
+            const stamped = new Date(notification.firedAt);
+            const queuedDate = notification.scheduledDate || (Number.isFinite(stamped.getTime()) ? localDate(stamped) : null);
+            return queuedDate === occurrence;
+          });
+          if (!alreadyQueued) {
+            data.pending.push({notificationId:randomUUID(),id:task.id,message:`记忆手帐：${task.content}`,firedAt,scheduledDate:occurrence});
+            count++;
+          }
+          if (task.date) once.add(task.id);
+          else task.lastNotifiedDate = occurrence;
         }
-        count = due.length;
+        if (once.size) data.tasks = data.tasks.filter(task => !once.has(task.id));
       });
-      this.meta('lastReminderMinute', minute);
       return count;
     });
+  }
+
+  claimNotifications({consumer,limit = 10,now = Date.now(),leaseMs = 120000} = {}) {
+    if (!['macos','windows'].includes(consumer) || !Number.isInteger(limit) || limit < 1 || limit > 10 || !Number.isFinite(now) || !Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error('无效的通知领取参数');
+    return this.update('scheduled', data => {
+      const claimed = [];
+      const identifiers = new Set();
+      for (const entry of data.pending || []) {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+        if (typeof entry.notificationId !== 'string' || !entry.notificationId || entry.notificationId.length > 128 || identifiers.has(entry.notificationId)) entry.notificationId = randomUUID();
+        identifiers.add(entry.notificationId);
+      }
+      for (const entry of data.pending || []) {
+        if (claimed.length >= limit) break;
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry) || typeof entry.message !== 'string' || !entry.message) continue;
+        if (entry._delivery?.leaseUntil > now) continue;
+        const leaseToken = randomUUID(), leaseUntil = now + leaseMs;
+        entry._delivery = {consumer,leaseToken,leaseUntil,attempts:(entry._delivery?.attempts || 0) + 1};
+        const {_delivery,...notification} = entry;
+        claimed.push({...notification,leaseToken,leaseUntil});
+      }
+      return claimed;
+    });
+  }
+
+  ackNotification(notificationId, leaseToken, {now = Date.now()} = {}) {
+    return this.transaction(() => {
+      let previous;
+      try { previous = JSON.parse(this.meta('notificationAcks') || '[]'); } catch { previous = []; }
+      if (!Array.isArray(previous)) previous = [];
+      previous = previous.filter(item => item && typeof item === 'object');
+      if (previous.some(item => item.notificationId === notificationId && item.leaseToken === leaseToken)) return true;
+      let accepted = false;
+      this.update('scheduled', data => {
+        const entry = (data.pending || []).find(item => item.notificationId === notificationId);
+        if (!entry || entry._delivery?.leaseToken !== leaseToken || entry._delivery.leaseUntil <= now) return;
+        data.pending = data.pending.filter(item => item !== entry);
+        accepted = true;
+      });
+      if (accepted) {
+        // Bounded idempotency lets a launcher retry a lost ACK response without
+        // retaining an unbounded notification history in the user's database.
+        const recent = previous.filter(item => Number.isFinite(item.at) && item.at > now - 86400000).slice(-255);
+        recent.push({notificationId,leaseToken,at:now});
+        this.meta('notificationAcks', JSON.stringify(recent));
+      }
+      return accepted;
+    });
+  }
+
+  releaseNotification(notificationId, leaseToken, {now = Date.now(),error = ''} = {}) {
+    return this.update('scheduled', data => {
+      const entry = (data.pending || []).find(item => item.notificationId === notificationId);
+      if (!entry || entry._delivery?.leaseToken !== leaseToken || entry._delivery.leaseUntil <= now) return false;
+      entry._delivery = {attempts:entry._delivery.attempts || 0,lastError:String(error).slice(0,256)};
+      return true;
+    });
+  }
+
+  enqueueTestNotification(now = new Date()) {
+    const notification = {notificationId:randomUUID(),id:'test',message:'记忆手帐：这是一条测试通知',firedAt:now.toISOString(),scheduledDate:localDate(now)};
+    this.update('scheduled', data => { if (!data.pending) data.pending = [];data.pending.push(notification); });
+    return notification.notificationId;
   }
 
   checkIntegrity(db) {

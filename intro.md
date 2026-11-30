@@ -1,6 +1,6 @@
-# 我 vibe 了一个本地便签工具，让 AI 帮我整理碎碎念、养成任何习惯、甚至学武则天的权谋心法
+# 我 vibe 了一个有小猫陪伴的本地手帐，把碎碎念、书和计划变成每天的小习惯
 
-我 vibe 了一个带 AI 小助理的便签手帐 app——**记忆手帐 Memo Journal**，AI 住在里面帮我整理乱七八糟的碎碎念、追踪习惯、生成摘要、画任务关联图谱。
+我 vibe 了一个有像素小猫陪伴的本地便签手帐——**记忆手帐 Memo Journal**，AI 住在里面帮我整理乱七八糟的碎碎念、追踪习惯、生成摘要、画任务关联图谱。
 
 ## 为什么要做这个
 
@@ -12,16 +12,16 @@
 
 ## 它能干嘛
 
-AI 作为内置小助理，可以帮你：
+手帐负责日常记录，AI 可以作为可选的小助理：
 
 - **随手记** — 碎碎念、待办、灵感，打标签归类，置顶、搜索、看板随便切
-- **智能查找** — 描述一下你想找啥，AI 帮你从一堆便签里翻出来
+- **本地查找** — 精确文字搜索和模糊关键词组合，从便签和标签里查找，不调用 AI
 - **整理标签** — AI 看看你的便签，告诉你哪些标签该合并、该新增
 - **任务图谱** — 便签之间的关联关系，画成图，全屏看贼爽
 - **今日摘要 / 本周总结** — 每天晚上自动帮你汇总，周日生成一周深度总结
-- **任务盲盒** — 不知道先干啥？选几个标签随机抽一条，让 AI 帮你做决定
-- **定时提醒** — 设个时间，到点弹通知提醒你
-- **25 款主题** — 焦糖布丁、慵懒晨光、薄荷生巧、莓莓粉荔……挑花眼那种，还能自定义配色
+- **任务盲盒** — 不知道先干啥？选几个标签随机抽一条，先找一个开始
+- **定时提醒（待修复）** — 可以设置未来时间，提醒弹窗仍有已知问题，尚未修复
+- **多款主题与像素小猫** — 焦糖布丁、慵懒晨光、薄荷生巧、莓莓粉荔……挑花眼那种，还能自定义配色
 
 没装 AI 也能用哦，便签管理、标签、搜索、看板、换主题这些基础功能完全不依赖 AI。
 
@@ -31,7 +31,9 @@ AI 作为内置小助理，可以帮你：
 
 这个是我最最最喜欢的功能。
 
-玩法是这样的：**上传任何一本书的 ZIP 文件，AI 会读完整本书，从里面提炼出 30 条可以每天做的习惯，生成一个专属卡池。** 然后每天随机抽一张习惯卡，做完打卡，慢慢把打卡日历填满～
+玩法是这样的：**粘贴一段文字，上传 TXT、ZIP、Word 或 PDF 素材，或者和 AI 聊聊近期计划，生成 30 张可以每天实践的习惯卡。** 然后每天随机抽一张，做完打卡，慢慢把打卡日历填满～
+
+文件最大 20 MB，文字最多 20 万字符；长文件会截取前 20 万字符并提示，扫描 PDF 需要先识别文字。
 
 但它不只是简单的"每天做 XX"打卡。
 
@@ -55,56 +57,32 @@ AI 作为内置小助理，可以帮你：
 
 还有更多的书——诗词集、《君主论》、甚至是《诡计指南》……又会生成什么样的习惯呢？
 
-**去 [PDF2Skills](https://github.com/AnselKocen/PDF2Skills) 下载书籍 ZIP 吧！** 生成属于你自己的习惯卡池，坚持打卡，把日历贴满～
+也可以使用 [PDF2Skills](https://github.com/AnselKocen/PDF2Skills) 整理好的书籍 ZIP，或者直接上传自己的素材。生成专属习惯卡池，坚持打卡，把日历贴满～
 
 ---
 
 ## 怎么用
 
-### 先准备好这两样
+### 先打开 Demo 看看
 
-1. **AI 助手 CLI** — 安装并登录 Claude Code、Codex 或 CodeBuddy，然后在手帐「设置 → AI 助手」中选择。没有安装也可以使用基础功能。
+👉 **[在线体验记忆手帐](https://47.103.200.189/cat-sanctuary/demo/)**
 
-2. **Node.js v22.16+** — 看看装了没：
-   ```bash
-   node -v
-   ```
-   没有就去 [nodejs.org](https://nodejs.org) 下一个 LTS 版本。
+无需安装。便签可以编辑，主题可以换，卡片可以抽；AI 回答使用模拟数据，跳过本机助手检测，不调用真实模型。演示记录保存在当前浏览器，与正式本地版数据独立。
 
-### 安装
+### 安装一次，以后点击图标打开
 
-两种方式，挑一个喜欢的：
+当前正式版是 **[v2.0.0](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.0)**，提供 **Mac ZIP 和 DMG 两种下载格式**，里面是同一个安装器。界面在默认浏览器打开，记录保存在电脑本地。
 
-**方式一：直接下 App（Mac 用户）**
+👉 **[下载 ZIP](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.zip)** · **[下载 DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.dmg)**
 
-去 GitHub Releases 下最新的 `.dmg`，双击，拖进应用程序文件夹，搞定。
+流程是：选择安装位置 → 检查可用运行环境 → 缺少时下载手帐专用环境 → 创建启动图标。以后点击小猫图标，就会自动启动服务、打开手帐；Mac 菜单栏可以重新打开页面，也可以退出后台服务。
 
-👉 [去 Releases 下载](https://github.com/AnselKocen/pls_collect_my_task/releases)
+**安装时不需要准备 AI。** 进入手帐后再检查你已有的 Claude Code、Codex 或 CodeBuddy CLI；没有也能先记事，想用 AI 时再配置。
 
-**方式二：clone 源码跑（Mac + Windows 都行）**
+Windows 安装器的构建源码已保留，仍待真机验收，本次 Release 暂不提供 Windows 安装包；Windows 和 Linux 用户可以运行源码。2026-04-14 的 [v1.0.0 DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v1.0.0) 是历史桌面版本，功能与 v2.0.0 不同。
 
-```bash
-cd ~/Desktop                # 进你想放的文件夹
-git clone https://github.com/AnselKocen/pls_collect_my_task.git
-cd pls_collect_my_task
-```
+### 想现在在本地使用，也能运行源码
 
-Mac / Linux：
-```bash
-chmod +x start.sh stop.sh
-./start.sh
-```
+准备 Node.js 22.16+ 和 npm，下载源码 ZIP 或 Git Clone。Mac / Linux 运行 `./start.sh`，Windows 双击 `start.bat`，脚本会安装依赖并打开浏览器。
 
-Windows：
-直接双击 `start.bat`，或者终端里：
-```powershell
-.\start.bat
-```
-
-跑起来之后浏览器会自动弹开 `http://localhost:3013`，就可以玩了！
-
-### 更多
-
-详细的功能说明、踩坑 QA 什么的，去 GitHub 仓库看 README 就好：
-
-👉 [github.com/AnselKocen/pls_collect_my_task](https://github.com/AnselKocen/pls_collect_my_task)
+👉 [完整使用说明与源码](https://github.com/AnselKocen/pls_collect_my_task)

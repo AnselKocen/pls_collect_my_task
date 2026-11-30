@@ -1451,8 +1451,8 @@ html[data-theme="mintchoc"] .tape-sidebar-3 {
         <div class="star star-sm star-brown" style="top:72px;left:38px"></div>
 
         <h1 class="hero-title">记忆手帐 <small>Memo Journal</small></h1>
-        <p class="hero-sub">一个带 AI 助理的个人便签手帐应用 ♥</p>
-        <p class="hero-desc">支持选择 Claude Code、Codex 或 CodeBuddy CLI 作为 AI 后端，帮你整理碎碎念、追踪习惯、生成日/周摘要、绘制任务关联图谱。</p>
+        <p class="hero-sub">一个有像素小猫陪伴的本地手帐 ♥</p>
+        <p class="hero-desc">随手记下想法，让 AI 帮你整理思绪，把书和计划变成每天的小习惯。日常记录无需 AI，Windows 和 Mac 安装后都在浏览器使用。</p>
 
         <div class="hero-actions">
           <button class="btn-primary hero-try" onclick="enterApp()">✨ 点击试用 Demo</button>
@@ -1479,7 +1479,7 @@ html[data-theme="mintchoc"] .tape-sidebar-3 {
         <div class="feature-card">
           <div class="tape tape-deco tape-6" style="width:60px;height:18px;top:-8px;right:14px;transform:rotate(4deg)"></div>
           <h3>🤖 AI 整理思路</h3>
-          <p>AI 帮你智能查找、整理标签、生成日/周摘要、绘制任务关联图谱。</p>
+          <p>AI 帮你整理标签、生成日/周摘要、绘制思绪关联图谱。本地文字搜索无需 AI。</p>
         </div>
         <div class="feature-card">
           <div class="tape tape-deco tape-1" style="width:60px;height:18px;top:-8px;left:14px;transform:rotate(-3deg)"></div>
@@ -1489,7 +1489,7 @@ html[data-theme="mintchoc"] .tape-sidebar-3 {
         <div class="feature-card">
           <div class="tape tape-deco tape-7" style="width:60px;height:18px;top:-8px;right:14px;transform:rotate(3deg)"></div>
           <h3>🕯️ 任务盲盒</h3>
-          <p>任务太多，不知从何开始？迷茫时随机抽一条待办，让 AI 帮你决定今天做什么。</p>
+          <p>任务太多，不知从何开始？选几个标签，随机抽一条记录，找一个开始。</p>
         </div>
         <div class="feature-card">
           <div class="tape tape-deco tape-9" style="width:60px;height:18px;top:-8px;left:14px;transform:rotate(-4deg)"></div>
@@ -1513,31 +1513,32 @@ html[data-theme="mintchoc"] .tape-sidebar-3 {
         <div class="install-card">
           <div class="paperclip" style="top:-14px;left:30px"></div>
           <div class="star star-sm star-gold" style="top:-4px;right:18px"></div>
-          <h3>🍎 方法一：下载 Mac App</h3>
-          <p class="install-sub">目前仅支持 Mac ARM64（Apple Silicon）。Intel Mac / Windows / Linux 请走方法二。</p>
+          <h3>💻 Windows 安装器</h3>
+          <p class="install-sub">安装一次，以后点击小猫图标，在默认浏览器打开本地手帐。</p>
           <ol class="install-steps">
-            <li>安装并登录 Claude Code、Codex 或 CodeBuddy CLI，然后在设置里选择 AI 助手</li>
-            <li>从 Releases 下载最新 <code>.dmg</code></li>
-            <li>拖到「应用程序」文件夹</li>
-            <li>首次打开去「系统设置 → 隐私与安全性」点「仍要打开」</li>
+            <li>打开安装器，选择安装位置</li>
+            <li>复用兼容的运行环境，缺少时再下载手帐专用环境</li>
+            <li>添加桌面与开始菜单入口，点击图标打开手帐</li>
+            <li>进入手帐后再检测 AI 助手，没有 AI 也能记事</li>
           </ol>
-          <a class="btn-primary install-btn" href="https://github.com/AnselKocen/pls_collect_my_task/releases" target="_blank" rel="noopener">前往 Releases ↗</a>
+          <p class="install-note"><strong>Windows 公开下载准备中。</strong>源码与构建脚本已提供，安装包仍待 Windows 真机验收。</p>
         </div>
         <div class="install-card">
           <div class="tape tape-deco tape-stripe-gold" style="width:80px;height:22px;top:-10px;right:-8px;transform:rotate(28deg)"></div>
           <div class="star star-md star-yellow" style="bottom:-8px;left:-6px"></div>
-          <h3>💻 方法二：Git Clone 运行源码</h3>
-          <p class="install-sub">Mac / Windows / Linux 都支持。需要 Node.js v22.16+ 和（可选）AI 助手 CLI。</p>
-          <pre class="install-code"><code>git clone https://github.com/AnselKocen/pls_collect_my_task.git
-cd pls_collect_my_task
-npm install
-./start.sh     <span class="code-comment"># Mac / Linux</span>
-start.bat      <span class="code-comment"># Windows（或直接双击）</span></code></pre>
-          <p class="install-note">启动后浏览器会自动打开 <code>http://localhost:3013</code></p>
+          <h3>🍎 Mac 安装器</h3>
+          <p class="install-sub">同一套本地手帐，使用系统浏览器；菜单栏提供打开和退出入口。</p>
+          <ol class="install-steps">
+            <li>打开安装器，选择安装位置</li>
+            <li>检查并复用兼容环境，缺少时按需下载</li>
+            <li>添加小猫启动入口，以后点击即可打开</li>
+            <li>先用便签、搜索和主题，需要时再配置 AI</li>
+          </ol>
+          <p class="install-note"><strong>v2.0.0：</strong><a href="https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.dmg">下载 DMG</a> · <a href="https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.zip">下载 ZIP</a>。两种格式包含同一个安装器，选一种就好。</p>
         </div>
       </div>
       <p class="install-full-doc">
-        📖 <b>详细的使用教程</b>（常见问题、数据备份、登录排查等）请前往
+        📖 当前也可运行源码。<b>源码启动、数据备份与 AI 配置</b>请前往
         <a href="https://github.com/AnselKocen/pls_collect_my_task#readme" target="_blank" rel="noopener">GitHub README</a>
         查看详细说明。
       </p>
@@ -1559,7 +1560,7 @@ start.bat      <span class="code-comment"># Windows（或直接双击）</span><
         </div>
         <div class="tip-card">
           <strong>数据会丢吗？</strong>
-          <span>不会。数据在 <code>data/</code> 或 <code>~/Library/Application Support/记忆手帐/</code>，升级不会动它。</span>
+          <span>安装版的记录与程序分开保存，更新时保留；源码版请保留项目内的 <code>data/</code>。重要记录可在设置里备份。</span>
         </div>
       </div>
     </div>
@@ -1569,7 +1570,7 @@ start.bat      <span class="code-comment"># Windows（或直接双击）</span><
       <div class="tape tape-deco tape-plaid-gold" style="width:100px;height:22px;top:-10px;left:50%;transform:translateX(-50%) rotate(-2deg)"></div>
       <h2>先看看长什么样？</h2>
       <button class="btn-primary cta-big" onclick="enterApp()">✨ 点击体验 Mock Demo</button>
-      <p class="cta-hint">完整体验任务过程和小猫反馈，AI 结果为固定示例；完整功能请按上方步骤安装。</p>
+      <p class="cta-hint">体验任务过程和小猫反馈，AI 结果为固定示例。完整体验可前往 GitHub Releases 下载 v2.0.0 正式版。</p>
     </div>
 
     <footer class="landing-footer">
@@ -1577,7 +1578,7 @@ start.bat      <span class="code-comment"># Windows（或直接双击）</span><
       <p class="landing-links">
         <a href="https://github.com/AnselKocen/pls_collect_my_task" target="_blank" rel="noopener">GitHub</a>
         <span class="dot-sep">·</span>
-        <a href="https://github.com/AnselKocen/pls_collect_my_task/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/AnselKocen/pls_collect_my_task/releases" target="_blank" rel="noopener">版本记录</a>
         <span class="dot-sep">·</span>
         <a href="https://github.com/AnselKocen/pls_collect_my_task/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>
       </p>

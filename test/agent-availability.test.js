@@ -62,6 +62,8 @@ test('manual tests use only fixed input, isolated temporary directories and disa
       assert.equal(record.threadConfig.config['features.shell_tool'],false);
       assert.equal(record.threadConfig.config['features.hooks'],false);
       assert.equal(record.threadConfig.config.project_doc_max_bytes,0);
+      assert.equal(record.threadConfig.config.model_reasoning_effort,'medium');
+      assert.equal(record.turnConfig.effort,'medium');
       assert.equal(record.modelProvider,'memo_journal_openai_http','use same default HTTP/SSE transport as journal tasks');
     } else {
       assert.equal(record.argv[record.argv.indexOf('--tools')+1],'');
@@ -74,14 +76,24 @@ test('manual tests use only fixed input, isolated temporary directories and disa
 });
 
 test('Codex tests disable named MCP servers and preserve custom/managed provider selection', async t => {
+  const serverNames = ['computer-use','sensitive.server','quoted"server'];
   for (const variant of ['custom','managed']) {
     const f = fixture(t);
-    f.env.MEMO_FAKE_CODEX_CONFIG = JSON.stringify({model_provider:variant === 'custom' ? 'private' : 'openai',mcp_servers:{'sensitive.server':{command:'never-start-this'}}});
+    f.env.MEMO_FAKE_CODEX_CONFIG = JSON.stringify({model_provider:variant === 'custom' ? 'private' : 'openai',mcp_servers:Object.fromEntries(serverNames.map(name=>[name,{command:'never-start-this',env:{SYNTHETIC_PRIVATE_TOKEN:'do-not-copy-config-values'}}]))});
     if (variant === 'managed') f.env.MEMO_FAKE_CODEX_HTTP_REJECT = '1';
-    const service = availability(t,f);await service.refresh();await service.test('codex');
+    const service = availability(t,f);await service.refresh();
+    const state=await service.test('codex');
+    assert.equal(state.agents.find(agent=>agent.id==='codex').test.state,'success');
     const record = calls(f)[0];assert.equal(record.modelProvider,variant === 'custom' ? 'private' : 'openai');
-    assert.equal(record.threadConfig.config['mcp_servers."sensitive.server".enabled'],false);
-    assert.ok(record.argv.includes('mcp_servers."sensitive.server".enabled=false'));
+    assert.deepEqual(Object.keys(record.threadConfig.config.mcp_servers).sort(),[...serverNames].sort());
+    for(const name of serverNames)assert.deepEqual(record.threadConfig.config.mcp_servers[name],{enabled:false});
+    const overrides=record.argv.filter(value=>value.startsWith('mcp_servers='));
+    assert.equal(overrides.length,1,'disable MCP through one root-table override');
+    const disabledNames=[...overrides[0].matchAll(/("(?:\\.|[^"\\])*")=\{(?:"enabled"|enabled)=false\}/g)].map(match=>JSON.parse(match[1]));
+    assert.deepEqual(disabledNames.sort(),[...serverNames].sort(),'quoted inline-table keys preserve dots, hyphens and quotes in server names');
+    assert.ok(!record.argv.some(value=>value.startsWith('mcp_servers.')),'dotted CLI paths must not manufacture quoted server names');
+    assert.ok(!Object.keys(record.threadConfig.config).some(key=>key.startsWith('mcp_servers.')),'thread overrides use the structured MCP table');
+    assert.ok(!overrides[0].includes('never-start-this') && !overrides[0].includes('do-not-copy-config-values'),'MCP disable flags never copy transport or credential values into argv');
     assert.deepEqual(Object.keys(record.input),['prompt']);
   }
 });

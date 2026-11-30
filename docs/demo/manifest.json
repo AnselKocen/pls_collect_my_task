@@ -4,9 +4,9 @@
   "files": [
     {
       "path": "app.js",
-      "sourceSha256": "f8bf4afd916632abff706a5de413c6bb8290bf5cdd6791bc2dcfa27437b237fd",
-      "sha256": "656c867196efe795fac037aa281b135f3dfe10bc8e4a64fa42153c772bfdc137",
-      "bytes": 155579
+      "sourceSha256": "0aec4e6a714212a9c27a07a59d00539b60f0e2b13e193db4629e5489b4736644",
+      "sha256": "6b9d7ae5fc74581ccd27710925ea530920df1b145927b6b130bf8c6958b41298",
+      "bytes": 155648
     },
     {
       "path": "assets/cat-sanctuary/layout.js",
@@ -221,8 +221,8 @@
     {
       "path": "cat-sanctuary.html",
       "sourceSha256": "c66455fc9de7698857de4284d10fc6152b04a74d9a9f491e71a840e72219c9e1",
-      "sha256": "490c109cfe1c13c40e311b073e0c463ebffdec1c21d1e1418bc015fb57b7329b",
-      "bytes": 13060
+      "sha256": "6dce5d141f7c51b9a0f1bc4236a4b2c7e60492623b6797a5c672f08b465263ce",
+      "bytes": 13068
     },
     {
       "path": "cat-sanctuary.js",
@@ -310,9 +310,9 @@
     },
     {
       "path": "index.html",
-      "sourceSha256": "b4bea1739d4fb3abddc9ad8ba6fe09f9d181b5d2128f9c30a889302e09520cee",
-      "sha256": "cbc07788adbcaabbb069110da9e3743fa84ab22d624352349eff549697492065",
-      "bytes": 44869
+      "sourceSha256": "d1192ed0384c9d292c7d930935c45050879544ffe540841a33a724b09860b2ec",
+      "sha256": "0eea96fcb659e07cd3345d9ecc895ff60d60f98877792519cf4c93483b5c1f79",
+      "bytes": 46013
     },
     {
       "path": "messages.js",
@@ -322,21 +322,21 @@
     },
     {
       "path": "onboarding.css",
-      "sourceSha256": "3b19ccabd37d900987ec9f5c8b3dbd8ddfd324ec3e11e58c81ee3fe545514356",
-      "sha256": "3b19ccabd37d900987ec9f5c8b3dbd8ddfd324ec3e11e58c81ee3fe545514356",
-      "bytes": 6074
+      "sourceSha256": "b3208aa1cbbafee1127b3e991e1aa22ca83687efd274e4996071b76c58c36271",
+      "sha256": "b3208aa1cbbafee1127b3e991e1aa22ca83687efd274e4996071b76c58c36271",
+      "bytes": 6272
     },
     {
       "path": "onboarding.js",
-      "sourceSha256": "daf03855d660e3c594a4602495af2dd0ae4c9ebc13d3588969e3c47f208b64e4",
-      "sha256": "a86b8f7a46cedde69e4ce5d11cd2972a0e0206de024f749eb1432cd856609d88",
-      "bytes": 9934
+      "sourceSha256": "2d8a638e8e9f5c91963ec53010bbf9da6d91422429055487c235ac791fe67524",
+      "sha256": "cbe1cf1ba4448e9d8d070fdca61d902466db5b526a16f686c66cd428a726b7a0",
+      "bytes": 12334
     },
     {
       "path": "style.css",
-      "sourceSha256": "3cbd98eb6d5495998dbef1c82755bd3a4743ef618e541a023b254733dcb3f618",
-      "sha256": "3cbd98eb6d5495998dbef1c82755bd3a4743ef618e541a023b254733dcb3f618",
-      "bytes": 329923
+      "sourceSha256": "d2478280aa9e33ca33178af1e9a8380693e78a9316ee7a53a24e2d9ea5493b58",
+      "sha256": "d2478280aa9e33ca33178af1e9a8380693e78a9316ee7a53a24e2d9ea5493b58",
+      "bytes": 330697
     },
     {
       "path": "task-stream.js",

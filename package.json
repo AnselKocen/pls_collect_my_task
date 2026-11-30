@@ -1,6 +1,6 @@
 {
   "name": "memo-app",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Memo Journal — personal journal app with Claude Code, Codex and CodeBuddy integration",
   "main": "electron-main.js",
   "scripts": {
@@ -8,6 +8,12 @@
     "electron": "electron .",
     "build:mac": "electron-builder --mac",
     "build:win": "electron-builder --win",
+    "build:installers": "node scripts/build-installers.js",
+    "build:installer:mac": "node scripts/build-installers.js --mac",
+    "build:installer:win": "node scripts/build-installers.js --win",
+    "prepare:installers": "node scripts/build-installers.js --prepare",
+    "prepare:installer-tools": "node scripts/prepare-installer-tools.js",
+    "check:installers": "node scripts/build-installers.js --check",
     "build:cat-sanctuary": "node scripts/build-cat-sanctuary.js",
     "build:demo": "node scripts/build-demo.js",
     "check:demo": "node scripts/build-demo.js --check",

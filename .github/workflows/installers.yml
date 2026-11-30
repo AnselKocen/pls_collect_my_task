@@ -1,0 +1,101 @@
+name: Build and verify installers
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'installer/**'
+      - 'scripts/*installer*'
+      - 'server.js'
+      - 'service-control.js'
+      - 'storage/**'
+      - 'agents/**'
+      - 'tasks/**'
+      - 'public/**'
+      - 'package*.json'
+      - 'test/installer.test.js'
+      - 'test/notification-delivery.test.js'
+      - '.github/workflows/installers.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: node scripts/build-demo.js --check
+      - run: node --test test/installer.test.js
+      - run: node scripts/build-installers.js --mac
+      - name: Verify installed launcher in isolated directories
+        shell: bash
+        run: |
+          verification_dir=$(mktemp -d /tmp/memo-ci.XXXXXX)
+          export CLAUDE_CLI="$verification_dir/missing-claude"
+          export CODEX_CLI="$verification_dir/missing-codex"
+          export CODEBUDDY_CLI="$verification_dir/missing-codebuddy"
+          version=$(node -p "require('./package.json').version")
+          installer="$PWD/output/installers/MemoJournal-macOS-$version-Installer.app/Contents/MacOS/MemoJournalInstaller"
+          "$installer" --install-test "$verification_dir/Programs with spaces" "$verification_dir/support"
+          launcher="$verification_dir/Programs with spaces/记忆手帐.app/Contents/MacOS/MemoJournal"
+          "$launcher" --smoke-test "$verification_dir/support" 43187
+          rm -rf "$verification_dir"
+      - name: Verify an online install with an empty runtime cache
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          python3 installer/macos/test_install.py "output/installers/MemoJournal-macOS-$version-Installer.app" --fresh-download --report output/installers/macos-online-validation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MemoJournal-macOS
+          path: |
+            output/installers/*-Installer.zip
+            output/installers/*-Installer.dmg
+            output/installers/SHA256SUMS.txt
+            output/installers/macos-online-validation.json
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: node scripts/build-demo.js --check
+      - run: node --test test/installer.test.js
+      - name: Prepare installer payload
+        run: node scripts/build-installers.js --prepare
+      - name: Run Windows PowerShell compatibility and isolated service checks
+        shell: powershell
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/windows/selftest.ps1 -PayloadDir output/installers/staging/app -ManifestPath output/installers/staging/install-manifest.json -NodePath (Get-Command node.exe).Source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install build tool
+        run: choco install nsis --yes --no-progress
+      - name: Build Windows installer
+        shell: powershell
+        run: |
+          $env:MEMO_MAKENSIS = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          node scripts/build-installers.js --win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify native Windows installation and desktop launcher
+        shell: powershell
+        run: |
+          $version = node -p "require('./package.json').version"
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File installer/windows/install-selftest.ps1 -InstallerPath "output/installers/MemoJournal-Windows-$version-Setup.exe" -EvidencePath output/installers/windows-native-validation.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MemoJournal-Windows
+          path: |
+            output/installers/*-Setup.exe
+            output/installers/SHA256SUMS.txt
+            output/installers/windows-native-validation.json

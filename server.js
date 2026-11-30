@@ -218,7 +218,7 @@ app.put('/api/tags/:tag', async (req, res) => {
 function currentAgent() { return resolveSelectableAgent(readData('settings').agent || 'cc',{configDir:CONFIG_DIR}); }
 function agentStatus() {
   const agent = currentAgent(), info = getAgent(agent);
-  return {agent,name:info.name,serviceId:SERVICE_ID,configured:Boolean(resolveCli(agent,{configDir:CONFIG_DIR})),busy:ccBusy,task:ccCurrentTask,startedAt:aiStartedAt,elapsedMs:ccBusy ? Math.max(0,Date.now()-aiStartedAt) : 0,maintenance:storageMaintenance};
+  return {agent,name:info.name,serviceId:SERVICE_ID,configured:Boolean(resolveCli(agent,{configDir:CONFIG_DIR})),busy:ccBusy,task:ccCurrentTask,startedAt:aiStartedAt,elapsedMs:ccBusy ? Math.max(0,Date.now()-aiStartedAt) : 0,maintenance:storageMaintenance,notificationsManaged:process.env.MEMO_BROWSER_LAUNCHER==='1'};
 }
 app.get('/api/settings', (req, res) => {
   res.json({...readData('settings'),agent:currentAgent()});
@@ -250,7 +250,7 @@ app.put('/api/settings', async (req, res) => {
 
 app.get('/api/ai/status', (req,res) => res.json(agentStatus()));
 function readinessResponse() {
-  return {serviceId:SERVICE_ID,version:APP_VERSION,...agentAvailability.snapshot()};
+  return {serviceId:SERVICE_ID,version:APP_VERSION,backgroundDetection:false,installed:process.env.MEMO_BROWSER_LAUNCHER==='1',...agentAvailability.snapshot()};
 }
 function localReadinessRequest(req,res,next) {
   const host=req.get('host');
@@ -673,10 +673,17 @@ app.get('/api/habit/calendar', (req, res) => {
 
 // --- Scheduled Reminders ---
 app.get('/api/scheduled', (req, res) => {
-  res.json(readData('scheduled'));
+  const data = readData('scheduled');
+  if (data.pending) data.pending = data.pending.map(({_delivery,...item}) => item);
+  res.json(data);
 });
 
 app.get('/api/scheduled/pending', (req, res) => {
+  // A browser tab must not drain reminders before the native launcher can
+  // display the system notification (including old, already-open tabs).
+  if (process.env.MEMO_BROWSER_LAUNCHER==='1') {
+    return res.json({pending:[],managed:true});
+  }
   const pending = store.update('scheduled', data => {
     const pending = data.pending || [];
     data.pending = [];
@@ -685,13 +692,46 @@ app.get('/api/scheduled/pending', (req, res) => {
   res.json({ pending });
 });
 
-// Test endpoint: manually push a pending notification
-app.post('/api/scheduled/test', (req, res) => {
-  store.update('scheduled', data => {
-    if (!data.pending) data.pending = [];
-    data.pending.push({ id: 'test', message: "记忆手帐： 这是一条测试通知", firedAt: new Date().toISOString() });
-  });
-  res.json({ ok: true });
+function notificationIdentity() {
+  return {application:'memo-journal',protocol:1,ready:storageReady,pid:process.pid,instanceId:process.env.MEMO_INSTANCE_ID || null,dataId:createHash('sha256').update(path.resolve(DATA_DIR)).digest('hex')};
+}
+function nativeNotificationRequest(req,res,next) {
+  const host=req.get('host');
+  if (![`localhost:${PORT}`,`127.0.0.1:${PORT}`].includes(host) ||
+      (req.get('origin') && req.get('origin')!==`http://${host}`) || req.get('X-Memo-Notifications')!=='launcher') {
+    return res.status(403).json({error:'请从本机手帐启动器操作系统通知'});
+  }
+  const identity=notificationIdentity();
+  if ((Object.hasOwn(req.body || {},'expectedInstanceId') && req.body.expectedInstanceId!==identity.instanceId) ||
+      (Object.hasOwn(req.body || {},'expectedDataId') && req.body.expectedDataId!==identity.dataId)) {
+    return res.status(409).json({error:'手帐服务身份已变化，请重新连接'});
+  }
+  if (storageMaintenance || !storageReady) return res.status(409).json({error:'数据正在维护，请稍后重试'});
+  next();
+}
+const NOTIFICATION_LEASE_MS=120000;
+app.post('/api/scheduled/claim',nativeNotificationRequest,(req,res) => {
+  const {consumer,limit=10}=req.body || {};
+  if (!['macos','windows'].includes(consumer) || !Number.isInteger(limit) || limit<1 || limit>10) return res.status(400).json({error:'无效的通知领取参数'});
+  const pending=store.claimNotifications({consumer,limit,leaseMs:NOTIFICATION_LEASE_MS});
+  res.set('Cache-Control','no-store').json({pending,leaseMs:NOTIFICATION_LEASE_MS,identity:notificationIdentity()});
+});
+for (const action of ['ack','release']) app.post('/api/scheduled/'+action,nativeNotificationRequest,(req,res) => {
+  const {notificationId,leaseToken,error}=req.body || {};
+  if (typeof notificationId!=='string' || !notificationId || notificationId.length>128 || typeof leaseToken!=='string' || !leaseToken || leaseToken.length>128) return res.status(400).json({error:'通知标识或租约无效'});
+  const ok=action==='ack' ? store.ackNotification(notificationId,leaseToken) : store.releaseNotification(notificationId,leaseToken,{error});
+  if (!ok) return res.status(409).json({error:'通知租约已变化或过期，请重新领取'});
+  res.set('Cache-Control','no-store').json({ok:true,identity:notificationIdentity()});
+});
+
+// Source edition retains its existing synthetic test endpoint. Installed
+// editions queue the same durable synthetic notification through the launcher.
+app.post('/api/scheduled/test', (req, res, next) => {
+  if (process.env.MEMO_BROWSER_LAUNCHER==='1') return nativeNotificationRequest(req,res,next);
+  next();
+}, (req,res) => {
+  const notificationId=store.enqueueTestNotification();
+  res.set('Cache-Control','no-store').json({ok:true,notificationId,identity:notificationIdentity()});
 });
 
 app.post('/api/scheduled', async (req, res) => {

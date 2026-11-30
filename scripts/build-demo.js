@@ -42,6 +42,7 @@ for (const relative of [...resources].sort()) {
   if (/\.(?:js|css|html)$/.test(relative) && /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(data.toString())) throw new Error('Private key in public asset');
   if (relative === 'index.html' || relative === 'cat-sanctuary.html') {
     let html = data.toString();
+    html = html.replace(/<title>([^<]+)<\/title>/i, (_match, title) => `<title>${title} · Demo</title>`);
     const charset = /<meta\s+charset=["']utf-8["']\s*\/?>/i;
     if (!charset.test(html)) throw new Error('Missing early charset declaration in ' + relative);
     html = html.replace(charset, match => match + '\n  <meta http-equiv="Content-Security-Policy" content="' + policy + '">\n  <script src="demo-runtime.js"></script>');

@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <script src="demo-runtime.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>记忆手帐 ♥ — Memo Journal</title>
+  <title>记忆手帐 ♥ — Memo Journal · Demo</title>
   <link rel="icon" href="favicon.ico?v=siamese-large" sizes="16x16 32x32 48x48">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=siamese-large" sizes="any">
   <link rel="stylesheet" href="style.css">
@@ -32,6 +32,10 @@
           <span class="dot dot-3"></span>
           <span class="dot dot-4"></span>
         </div>
+        <aside id="demoNotice" class="demo-notice hidden" data-demo-only aria-label="Demo 体验说明">
+          <span class="demo-notice-copy" title="这是 Demo 体验版。想体验完整功能，可以前往 GitHub 下载正式版">这是 Demo 体验版。想体验完整功能，可以</span>
+          <a href="https://github.com/AnselKocen/pls_collect_my_task/releases" target="_blank" rel="noopener noreferrer">前往 GitHub 下载正式版</a>
+        </aside>
         <div class="digest-bg"></div>
         <div class="digest-main">
           <div class="tape tape-clock tape-2" style="top:-12px;left:6px;transform:rotate(-2deg)"><span id="liveClock"></span></div>
@@ -659,7 +663,7 @@
               <button class="modal-close" id="guideClose" aria-label="关闭详细指南，返回欢迎页" style="position:static;font-size:20px">&times;</button>
             </div>
             <div class="digest-body guide-body">
-              <p class="guide-intro">记忆手帐 Memo Journal 是个人便签、任务整理和习惯记录应用，提供 Mac 桌面版及连接本机服务的网页版。</p>
+              <p class="guide-intro">记忆手帐 Memo Journal 是在浏览器使用的本地手帐，支持个人便签、任务整理和习惯记录。Windows 和 Mac 安装器负责启动本机服务与打开页面。</p>
               <div class="guide-section">
                 <h4>✏️ 项目介绍</h4>
                 <p>业务数据保存在本机。基础记录功能独立于 AI；AI 功能通过用户选择的 Claude Code、Codex 或 CodeBuddy CLI 调用已配置的模型服务，使用用户自己的账号与额度。</p>
@@ -680,7 +684,7 @@
                 <p><b>定时任务：</b>支持按计划生成每日摘要和每周总结，以及记录提醒。计划执行依赖本机服务运行。</p>
                 <p><b>数据管理：</b>提供本机数据备份、备份下载和恢复功能。每天首次启动时自动创建当日备份，保留最近七份自动备份。</p>
               </div>
-              <div class="guide-version"><strong>当前版本 <span data-app-version>读取中…</span></strong><p>本版使用说明：网页与 Mac 版共用助手检测；启动时只做基础检查，连接测试由你手动发起。</p></div>
+              <div class="guide-version"><strong>当前版本 <span data-app-version>读取中…</span></strong><p>本地网页版使用说明：进入手帐后才检查 AI 助手，没有 AI 也能先记事；连接测试由你手动发起。</p></div>
               <div class="digest-actions"><button id="guideOk" class="btn-small" type="button">返回欢迎页</button></div>
             </div>
           </div>
@@ -699,13 +703,16 @@
         <div id="readinessDescription" class="readiness-description">
           <p><span class="welcome-paw" aria-hidden="true">🐾</span>记忆手帐Memo Journal是一款结合本地记录与 AI 整理的便签和任务助手。</p>
           <p><span class="welcome-paw" aria-hidden="true">🐾</span>你可以把它当作简单的记事本，随手记录想法、心情和待办；也可以让 AI 帮你整理记录、生成摘要、梳理任务和养成习惯。</p>
-          <p><span class="welcome-paw" aria-hidden="true">🐾</span><strong>日常记录无需 AI。</strong> <span class="welcome-paw" aria-hidden="true">🐾</span>使用 AI 功能，需要本机已安装下列任一助手的 CLI，并完成登录或认证配置。</p>
-          <p><span class="welcome-paw" aria-hidden="true">🐾</span>下方会显示本机助手的基础检测结果。<span class="welcome-paw" aria-hidden="true">🐾</span>你可以手动测试连接。</p>
+          <p><span class="welcome-paw" aria-hidden="true">🐾</span><strong>日常记录无需 AI。</strong> <span class="welcome-paw" aria-hidden="true">🐾</span><span id="readinessCliDescription">使用 AI 功能，需要本机已安装下列任一助手的 CLI，并完成登录或认证配置。</span></p>
+          <p data-production-only><span class="welcome-paw" aria-hidden="true">🐾</span>下方会显示本机助手的基础检测结果。<span class="welcome-paw" aria-hidden="true">🐾</span>你可以手动测试连接。</p>
         </div>
+        <div data-production-only>
         <div class="readiness-toolbar"><span id="readinessSummary" role="status" aria-live="polite">正在检查本机助手…</span><button id="readinessRefresh" class="btn-small" type="button">重新检测</button></div>
         <div id="readinessAgents" class="readiness-agents" aria-label="本机 AI 助手状态"></div>
         <p id="readinessError" class="readiness-error hidden" role="status"></p>
         <p class="readiness-test-note">「测试连接」会发送一条固定的简短测试消息，可能消耗少量模型额度，不包含你的记录。检测到登录状态，不代表模型已经连接成功。测试在受限环境中进行，结果仅供参考，不影响直接使用 AI 功能。</p>
+        </div>
+        <div id="demoReadinessNotice" class="demo-readiness-notice hidden" data-demo-only>本页面为 Demo 体验版，页面样式和交互方式与正式版保持一致。AI 功能使用模拟数据；使用正式版时，会真实调用你配置的 AI 助手。你可以先在这里逛一逛，感受一下记忆手帐的样子。🐾</div>
         <p class="readiness-feature-note">* 每日摘要、每周总结、标签整理、任务图谱和习惯卡池生成等功能需要 AI；日常记录、搜索、主题切换、已有卡池的抽卡和打卡等基础功能不受影响。</p>
         <div class="readiness-footer"><span>记忆手帐 <span data-app-version></span></span><button id="agentReadinessOk" class="btn-primary" type="button">好的，我明白了。</button></div>
       </section>
@@ -734,7 +741,10 @@
     </div>
 
     <div class="app-footer">
+      <div class="app-footer-start">
       <button id="btnHelp" class="memo-help-button" type="button" aria-label="欢迎与 AI 助手检测" title="欢迎与助手检测"><svg viewBox="0 0 7 9" width="14" height="18" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M2 1h3v1H2zM1 2h1v1H1zM5 2h1v2H5zM3 4h2v1H3zM3 5h1v1H3zM3 7h1v1H3z"/></svg></button>
+      <span id="demoFooterLabel" class="demo-footer-label hidden" data-demo-only>Demo 试用版</span>
+      </div>
       <span class="app-copyright">© Anselkocen</span>
     </div>
   </div>

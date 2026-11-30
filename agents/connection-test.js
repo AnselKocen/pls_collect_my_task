@@ -86,11 +86,27 @@ function createCommandRunner() {
 function connectionMessage(result) {
   if (result.timedOut) return '连接测试超时，请检查网络后重试。';
   if (result.cancelled) return '连接测试已停止。';
-  const text = result.stdout + '\n' + result.stderr;
-  if (/unauthorized|not logged|authentication|sign.?in|log.?in|登录|401/i.test(text)) return '连接未通过，请在对应 CLI 中确认登录或认证配置后重试。';
-  if (/quota|rate.?limit|insufficient|billing|额度|余额|429/i.test(text)) return '连接未通过，请在对应 CLI 中检查额度或使用限制。';
+  // Successful history, usage counters and request IDs are not error evidence.
+  const text = result.errorText || (result.code !== 0 ? result.stderr : '') || '';
+  if (/unauthorized|not logged|authentication|sign.?in|log.?in|登录|(?:HTTP(?:\s+status)?|status(?:\s+code)?|(?:API\s+)?error)\s*[:=(]?\s*401\b|^\s*401\b/im.test(text)) return '连接未通过，请在对应 CLI 中确认登录或认证配置后重试。';
+  if (/quota|rate[\s_-]?limit|insufficient[\s_-]+(?:quota|funds|credits|balance)|billing|额度|余额|(?:HTTP(?:\s+status)?|status(?:\s+code)?|(?:API\s+)?error)\s*[:=(]?\s*429\b|^\s*429\b/im.test(text)) return '连接未通过，请在对应 CLI 中检查额度或使用限制。';
   if (/unknown (?:option|argument)|unrecognized|unexpected argument|invalid (?:option|value)/i.test(text)) return '当前 CLI 版本不支持安全连接测试，请升级后重试。';
-  return '暂时未能连接，请确认对应 CLI 可以正常使用后重试。';
+  return '连接测试未完成，可稍后重试；这不影响直接使用 AI 功能。';
+}
+
+function inlineToml(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return '{' + Object.entries(value).map(([key,item]) => `${JSON.stringify(key)}=${inlineToml(item)}`).join(',') + '}';
+  }
+  if (Array.isArray(value)) return '[' + value.map(inlineToml).join(',') + ']';
+  return JSON.stringify(value);
+}
+
+function printResult(stdout) {
+  let parsed;
+  try { parsed = JSON.parse(stdout.trim()); } catch { return null; }
+  if (Array.isArray(parsed)) return parsed.findLast(row => row?.type === 'result') || null;
+  return parsed && typeof parsed === 'object' && parsed.type === 'result' ? parsed : null;
 }
 
 // Disable command/file/network tools and all custom MCP servers for this one
@@ -138,42 +154,48 @@ async function testCodex(command, { runner, env, cwd, timeoutMs }) {
   if (!effective || preflight.cancelled || preflight.failed) return {success:false,result:preflight};
   const noCustomEndpoint = !env.OPENAI_BASE_URL && !env.OPENAI_API_BASE && !env.CODEX_CHATGPT_BASE_URL;
   const useHTTP = requirements !== undefined && noCustomEndpoint && (!effective.model_provider || effective.model_provider === 'openai') && !effective.openai_base_url && !requirements?.modelProvider && !requirements?.modelProviders;
-  let stage = 'initialize', answer = '', complete = false, failed = false;
-  const config = { ...CODEX_TEST_CONFIG };
-  for (const name of Object.keys(effective.mcp_servers || {})) config[`mcp_servers.${JSON.stringify(name)}.enabled`] = false;
-  const args = ['app-server','--listen','stdio://', ...Object.entries(config).flatMap(([key,value]) => ['--config', `${key}=${JSON.stringify(value)}`]),
+  let stage = 'initialize', answer = '', complete = false, failed = false, errorText = '';
+  const config = { ...CODEX_TEST_CONFIG, model_reasoning_effort:'medium',
+    mcp_servers:Object.fromEntries(Object.keys(effective.mcp_servers || {}).map(name => [name,{enabled:false}])) };
+  // Codex treats quoted segments in dotted override paths as literal names.
+  // Disable existing servers through one inline root table instead. An empty
+  // table alone does not clear servers, because CLI configuration is merged.
+  const args = ['app-server','--listen','stdio://', ...Object.entries(config).flatMap(([key,value]) => ['--config', `${key}=${inlineToml(value)}`]),
     ...(useHTTP ? [`model_provider=${JSON.stringify(CODEX_HTTP_PROVIDER)}`,...CODEX_HTTP_CONFIG].flatMap(value => ['--config',value]) : [])];
   const result = await runner.run(command, args, { env, cwd, timeoutMs:Math.max(1,timeoutMs-(Date.now()-started)), onLine(line, io) {
     if (line === null) { io.send({ id:1, method:'initialize', params:{clientInfo:{name:'memo_connection_test',title:'记忆手帐连接测试',version:'1.0.0'},capabilities:{}} });return; }
     let row;try { row = JSON.parse(line); } catch { return; }
-    if (row.error) { failed = true;io.end();return; }
+    if (complete || failed) return;
+    if (row.error) { errorText=row.error.message || '';failed = true;io.end();return; }
     if (row.id === 1 && stage === 'initialize') {
       stage = 'thread';io.send({ method:'initialized' });
       io.send({ id:3, method:'thread/start', params:{cwd,ephemeral:true,approvalPolicy:'never',sandbox:'read-only',baseInstructions:TEST_SYSTEM,developerInstructions:TEST_SYSTEM,config} });
     } else if (row.id === 3 && stage === 'thread') {
       if (typeof row.result?.thread?.id !== 'string') { failed = true;io.end();return; }
       stage = 'turn';
-      io.send({ id:4, method:'turn/start', params:{threadId:row.result.thread.id,input:[{type:'text',text:TEST_PROMPT,text_elements:[]}],summary:'none'} });
+      io.send({ id:4, method:'turn/start', params:{threadId:row.result.thread.id,input:[{type:'text',text:TEST_PROMPT,text_elements:[]}],effort:'medium',summary:'none'} });
     } else if (row.method === 'item/completed' && row.params?.item?.type === 'agentMessage') {
       answer = row.params.item.text || answer;
     } else if (row.method === 'item/agentMessage/delta') {
       answer += row.params?.delta || '';
     } else if (row.method === 'turn/completed') {
-      complete = row.params?.turn?.status === 'completed';failed = !complete;io.end();
+      complete = row.params?.turn?.status === 'completed';failed = !complete;errorText=row.params?.turn?.error?.message || '';io.end();
     } else if (row.method === 'error' && !row.params?.willRetry) {
-      failed = true;io.end();
+      errorText=row.params?.error?.message || '';failed = true;io.end();
     } else if (row.id !== undefined && row.method) {
       // No interactive approvals, dynamic tools, or elicitation are provided.
       failed = true;io.send({id:row.id,error:{code:-32601,message:'Tools are disabled for connection tests.'}});io.end();
     }
   }});
-  return { success:complete && !failed && result.code === 0 && !result.timedOut && !result.cancelled && Boolean(answer.trim()), result };
+  // A completed model turn proves connectivity even if the CLI exits nonzero
+  // during shutdown, matching the normal journal RPC adapter's behavior.
+  return { success:complete && !failed && !result.timedOut && !result.cancelled && Boolean(answer.trim()), result:{...result,errorText} };
 }
 
 async function testConnection(id, command, { runner, env, help, timeoutMs = 30000 }) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'memo-connection-'));
   // Authentication and network configuration remain available, but an explicit
-  // development plugin path must not bypass the empty settings/MCP sources.
+  // development plugin path must not bypass the disabled hooks/MCP/tools.
   env = {...env};delete env.CODEBUDDY_PLUGIN_DIRS;
   try {
     let outcome;
@@ -190,8 +212,10 @@ async function testConnection(id, command, { runner, env, help, timeoutMs = 3000
         '--no-session-persistence','--system-prompt',TEST_SYSTEM,'--max-turns','1'];
       if (id === 'cc' && help.includes('--safe-mode')) args.push('--safe-mode');
       const result = await runner.run(command, args, { env, cwd, timeoutMs, input:TEST_PROMPT });
-      let row;try { row = JSON.parse(result.stdout.trim()); } catch {}
-      outcome = { success:result.code === 0 && !result.timedOut && !result.cancelled && !row?.is_error && typeof row?.result === 'string' && Boolean(row.result.trim()), result };
+      const row=printResult(result.stdout);
+      const terminalError=Boolean(row?.is_error || (row?.subtype && row.subtype!=='success'));
+      const errorText=terminalError ? [typeof row.result==='string' ? row.result : '',...(Array.isArray(row.errors) ? row.errors.filter(value=>typeof value==='string') : [])].join('\n') : '';
+      outcome = { success:result.code === 0 && !result.timedOut && !result.cancelled && !terminalError && typeof row?.result === 'string' && Boolean(row.result.trim()), result:{...result,errorText} };
     }
     return { success:outcome.success, message:outcome.success ? '连接成功，可以使用 AI 功能。' : connectionMessage(outcome.result) };
   } finally { fs.rmSync(cwd, { recursive:true, force:true }); }

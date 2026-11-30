@@ -162,6 +162,9 @@ async function assertHelpMotion(page) {
 async function checkIntroAndManualTests() {
   const { page, context, fixture } = await openPage();
   await assertReadinessOnly(page);
+  for (const selector of ['#demoNotice','#demoFooterLabel','#demoReadinessNotice']) {
+    assert.equal(await page.locator(selector).isVisible(),false,'production must not show demo-only content: '+selector);
+  }
   assert.equal(await page.evaluate(()=>localStorage.getItem('memo:introduction:seen:v1')),null,'first entry needs no introduction-seen flag');
   const paragraphs = await page.locator('#readinessDescription > p').evaluateAll(elements=>elements.map(element=>{
     const copy=element.cloneNode(true);copy.querySelectorAll('.welcome-paw').forEach(paw=>paw.remove());
@@ -201,6 +204,7 @@ async function checkIntroAndManualTests() {
   assert.equal(footer.circle,true,'the pixel question SVG sits within a visible circular outline');
   assert.match(footer.color,/^rgba?\(255, 255, 255(?:, (?:1|0\.9\d*))?\)$/,'the footer help icon is bright white');
   assert.ok(footer.button.top>=footer.footer.top-1 && footer.button.bottom<=footer.footer.bottom+1,'help fits inside the footer rather than floating above it');
+  assert.ok(Math.abs(footer.button.width-19.44)<.1 && Math.abs(footer.button.height-19.44)<.1,'production help circle is reduced to 81% of its original size');
   assert.ok(footer.button.left<footer.footer.width/2,'help stays on the left side of the footer');
   assert.ok(Math.abs(footer.button.y+footer.button.height/2-footer.copyright.y-footer.copyright.height/2)<=2,'desktop help and copyright have aligned vertical centers');
   await assertHelpMotion(page);

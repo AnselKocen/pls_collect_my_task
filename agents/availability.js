@@ -85,7 +85,7 @@ function createAvailability({ configDir, env = process.env, timeoutMs = 4000, te
     try {
       const outcome = await testConnection(id, command, {runner,env:childEnv,help:helpById.get(id),timeoutMs:Math.min(testTimeoutMs,30000)});
       agent.test = {state:outcome.success ? 'success' : 'failed',checkedAt:new Date().toISOString(),message:outcome.message};
-    } catch { agent.test = {state:'failed',checkedAt:new Date().toISOString(),message:'暂时未能连接，请确认对应 CLI 可以正常使用后重试。'}; }
+    } catch { agent.test = {state:'failed',checkedAt:new Date().toISOString(),message:'连接测试未完成，可稍后重试；这不影响直接使用 AI 功能。'}; }
     finally { testing = null; }
     return snapshot();
   }
