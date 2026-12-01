@@ -47,6 +47,43 @@ Mac 的两种格式包含同一个 `.app` 安装器，选一种就好。
 
 以后从 Mac 的菜单栏，或 Windows 的桌面、开始菜单和托盘，就能回来找小猫。关闭网页后后台可以继续运行；想让后台也休息，从菜单栏／托盘选择「退出」。
 
+<a id="mac-first-open"></a>
+
+### 🍎 Mac 首次打开必看：两次验证
+
+> [!IMPORTANT]
+> **首次使用可能会遇到两次 macOS 验证：一次是安装器，一次是安装后的「记忆手帐」。需要分别允许打开。**
+>
+> 当前安装器与手帐尚未完成 Apple Developer ID 签名与公证。请确认文件来自本项目的 [GitHub Releases](https://github.com/AnselKocen/pls_collect_my_task/releases)，再按下方步骤操作。DMG 和 ZIP 的处理方式相同。
+
+**① 先允许安装器打开**
+
+双击安装器时，如果出现下面的提示，先点「完成」。截图中的版本号仅为示例，以实际下载的版本为准。
+
+<img src="docs/images/macos-installer-verification.png" alt="第一次验证：macOS 提示无法验证 MemoJournal 安装器，点击完成后前往隐私与安全性允许打开" width="480">
+
+1. 打开「系统设置 → 隐私与安全性」，向下找到「安全性」。
+2. 找到对应安装器的拦截提示，点击「仍要打开」。
+3. 按系统提示完成密码或 Touch ID 认证，并在确认窗口点击「打开」，继续安装。
+
+**② 再允许安装后的「记忆手帐」打开**
+
+安装完成后，第一次点小猫图标，可能还会出现一次提示。这次验证的是安装后的手帐，需要再单独允许一次。🐾
+
+<img src="docs/images/macos-app-verification.png" alt="第二次验证：macOS 提示无法验证安装后的记忆手帐，选择完成后再次前往隐私与安全性允许打开" width="480">
+
+1. 在提示窗口点击「完成」。
+2. 再到「系统设置 → 隐私与安全性 → 安全性」，找到「记忆手帐」的拦截提示，点击「仍要打开」。
+3. 按系统提示认证并确认「打开」，手帐就会启动，在默认浏览器中打开页面。
+
+**「仍要打开」按钮在这里**
+
+<img src="docs/images/macos-open-anyway.png" alt="Apple 官方设置截图：在隐私与安全性页面的安全性区域，点击被阻止 App 右侧的仍要打开按钮" width="720">
+
+图片来源：[Apple 官方说明](https://support.apple.com/zh-cn/102445)，为 macOS Sequoia 的界面示意，不同系统版本可能略有差异。图中的「示例 App」应对应你刚打开的安装器或「记忆手帐」。
+
+找不到「仍要打开」时，先重新双击刚被拦住的安装器或手帐，再返回此设置页面。完成两次允许后，之后从小猫图标打开就好。
+
 ### 🤖 请一位 AI 助手来帮忙（可选）
 
 想让 AI 帮你整理思绪时，打开「设置 → AI 助手」，选择已安装的 Claude Code、Codex 或 CodeBuddy CLI，沿用你自己的账号和模型配置。
@@ -125,7 +162,7 @@ TXT、ZIP、Word（DOC / DOCX）、文字型 PDF 和粘贴文字都可以，也�
 
 ### Q：Mac 首次打开被系统拦住了？
 
-确认安装包来自本项目的 [GitHub Releases](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.1) 后，可以在「系统设置 → 隐私与安全性」中按系统提示允许打开。安装器与安装后的手帐可能分别提示，需要分别允许。当前安装包尚未完成 Apple Developer ID 签名与公证。
+安装器与安装后的「记忆手帐」可能分别提示，需要分别允许。跟着上方的 [Mac 首次打开图文指引](#mac-first-open)操作就好。
 
 ### Q：定时提醒现在可用吗？
 
