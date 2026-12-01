@@ -132,7 +132,6 @@ def build(payload: Path, manifest_path: Path, output: Path) -> tuple[Path, Path,
             "CFBundleName": "记忆手帐",
             "CFBundleDisplayName": "记忆手帐",
             "LSUIElement": True,
-            "LSMultipleInstancesProhibited": True,
             "NSUserNotificationAlertStyle": "alert",
         }
         with (launcher / "Contents" / "Info.plist").open("wb") as handle:

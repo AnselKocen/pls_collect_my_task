@@ -71,15 +71,15 @@
 
 ### 安装一次，以后点击图标打开
 
-当前正式版是 **[v2.0.0](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.0)**，提供 **Mac ZIP 和 DMG 两种下载格式**，里面是同一个安装器。界面在默认浏览器打开，记录保存在电脑本地。
+当前正式版是 **[v2.0.1](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.1)**，提供 **Mac ZIP 和 DMG 两种下载格式**，里面是同一个安装器。界面在默认浏览器打开，记录保存在电脑本地。
 
-👉 **[下载 ZIP](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.zip)** · **[下载 DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.dmg)**
+👉 **[下载 ZIP](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.1/MemoJournal-macOS-2.0.1-Installer.zip)** · **[下载 DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.1/MemoJournal-macOS-2.0.1-Installer.dmg)**
 
 流程是：选择安装位置 → 检查可用运行环境 → 缺少时下载手帐专用环境 → 创建启动图标。以后点击小猫图标，就会自动启动服务、打开手帐；Mac 菜单栏可以重新打开页面，也可以退出后台服务。
 
 **安装时不需要准备 AI。** 进入手帐后再检查你已有的 Claude Code、Codex 或 CodeBuddy CLI；没有也能先记事，想用 AI 时再配置。
 
-Windows 安装器的构建源码已保留，仍待真机验收，本次 Release 暂不提供 Windows 安装包；Windows 和 Linux 用户可以运行源码。2026-04-14 的 [v1.0.0 DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v1.0.0) 是历史桌面版本，功能与 v2.0.0 不同。
+Windows 安装器的构建源码已保留，仍待真机验收，本次 Release 暂不提供 Windows 安装包；Windows 和 Linux 用户可以运行源码。2026-04-14 的 [v1.0.0 DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v1.0.0) 是历史桌面版本，功能与 v2.0.1 不同。
 
 ### 想现在在本地使用，也能运行源码
 

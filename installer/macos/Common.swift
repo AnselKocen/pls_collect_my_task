@@ -77,6 +77,41 @@ func sha256(_ url: URL) throws -> String {
     return hash.finalize().map { String(format: "%02x", $0) }.joined()
 }
 
+struct LauncherBuildFingerprint: Equatable {
+    let executable: String
+    let manifest: String
+}
+
+func isJournalLauncher(_ application: URL) -> Bool {
+    let info = application.appendingPathComponent("Contents/Info.plist")
+    guard let values = NSDictionary(contentsOf: info) as? [String: Any] else { return false }
+    return values["CFBundleIdentifier"] as? String == "com.memo.journal.browser-launcher"
+}
+
+func launcherBuildFingerprint(_ application: URL) throws -> LauncherBuildFingerprint {
+    let executable = application.appendingPathComponent("Contents/MacOS/MemoJournal")
+    let manifest = application.appendingPathComponent("Contents/Resources/install-manifest.json")
+    for item in [executable, manifest] {
+        let values = try item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+            throw InstallerFailure("已安装的手帐启动程序不完整，请重新安装后再试。")
+        }
+    }
+    return LauncherBuildFingerprint(executable: try sha256(executable), manifest: try sha256(manifest))
+}
+
+func activeLauncherRedirect(currentApplication: URL, recordedApplicationPath: String?) throws -> URL? {
+    guard let recordedApplicationPath = recordedApplicationPath, recordedApplicationPath.hasPrefix("/") else { return nil }
+    let current = currentApplication.resolvingSymlinksInPath()
+    let active = URL(fileURLWithPath: recordedApplicationPath).resolvingSymlinksInPath()
+    guard active != current, isJournalLauncher(active) else { return nil }
+    // Gatekeeper can launch the downloaded app from an App Translocation path.
+    // Its path differs from the installed location even though the build is the
+    // same. Reopening the recorded path in that case only relaunches ourselves.
+    guard try launcherBuildFingerprint(current) != launcherBuildFingerprint(active) else { return nil }
+    return active
+}
+
 func relativePathIsSafe(_ value: String) -> Bool {
     !value.isEmpty && !value.hasPrefix("/") && !value.contains("\\") && !value.split(separator: "/", omittingEmptySubsequences: false).contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
 }
@@ -273,6 +308,16 @@ final class LocalEnvironment {
         }
     }
 
+    func recordLauncherEvent(_ message: String) {
+        // Callers pass fixed lifecycle messages, never model output or records.
+        let file = control.appendingPathComponent("launcher.log")
+        var previous = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        if previous.utf8.count > 64 * 1024 { previous = String(previous.suffix(32 * 1024)) }
+        let line = ISO8601DateFormatter().string(from: Date()) + " " + message + "\n"
+        try? (previous + line).write(to: file, atomically: true, encoding: .utf8)
+        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+    }
+
     func environment() -> [String: String] {
         var env = baseEnvironment
         var seen = Set<String>()
@@ -442,7 +487,8 @@ final class LocalEnvironment {
 }
 
 func launcherInfo(_ name: String, version: String) -> [String: Any] {
-    ["CFBundleDevelopmentRegion":"zh_CN", "CFBundleExecutable":"MemoJournal", "CFBundleIdentifier":"com.memo.journal.browser-launcher", "CFBundleInfoDictionaryVersion":"6.0", "CFBundleName":name, "CFBundleDisplayName":name, "CFBundlePackageType":"APPL", "CFBundleShortVersionString":version, "CFBundleVersion":version, "CFBundleIconFile":"icon.icns", "LSMinimumSystemVersion":"11.0", "LSUIElement":true, "LSMultipleInstancesProhibited":true, "NSUserNotificationAlertStyle":"alert", "NSHighResolutionCapable":true]
+    // Explicit version handoff needs a second launcher briefly; flock owns backend exclusivity.
+    ["CFBundleDevelopmentRegion":"zh_CN", "CFBundleExecutable":"MemoJournal", "CFBundleIdentifier":"com.memo.journal.browser-launcher", "CFBundleInfoDictionaryVersion":"6.0", "CFBundleName":name, "CFBundleDisplayName":name, "CFBundlePackageType":"APPL", "CFBundleShortVersionString":version, "CFBundleVersion":version, "CFBundleIconFile":"icon.icns", "LSMinimumSystemVersion":"11.0", "LSUIElement":true, "NSUserNotificationAlertStyle":"alert", "NSHighResolutionCapable":true]
 }
 
 func commonSelfTest() throws {
@@ -462,6 +508,7 @@ func commonSelfTest() throws {
     var rejected = false
     do { try verifyPayload(root, manifest: manifest) } catch { rejected = true }
     guard rejected else { throw InstallerFailure("损坏文件未被拦截") }
+    try launcherRoutingSelfTest(root.appendingPathComponent("launcher-routing"))
     let environment = LocalEnvironment(manifest: manifest, support: root.appendingPathComponent("isolated"), environment: ["PATH":"/usr/bin:/bin"])
     try environment.prepareDirectories()
     guard environment.environment()["MEMO_BROWSER_LAUNCHER"] == "1", environment.environment()["MEMO_DATA_DIR"]!.hasPrefix(root.path) else { throw InstallerFailure("隔离目录检查失败") }
@@ -477,7 +524,50 @@ func commonSelfTest() throws {
     try runtimeDownloadSelfTest(root.appendingPathComponent("downloads-test"))
     let bundled = LocalEnvironment(manifest: manifest, support: root.appendingPathComponent("bundled-test"), environment: ["PATH":"/usr/bin:/bin"], applicationDirectories: [root.appendingPathComponent("Applications")])
     guard bundled.candidates().contains(root.appendingPathComponent("Applications/ChatGPT.app/Contents/Resources/node").path) else { throw InstallerFailure("未检测到应用内的独立 Node 路径") }
-    print("macOS common self-test passed: path validation, SHA256, tamper rejection, private directories, service identity, literal process arguments, bundled runtime discovery, download retries and recovery")
+    print("macOS common self-test passed: path validation, SHA256, tamper rejection, launcher build routing, private directories, service identity, literal process arguments, bundled runtime discovery, download retries and recovery")
+}
+
+func launcherRoutingSelfTest(_ root: URL) throws {
+    let fm = FileManager.default
+    guard launcherInfo("test", version: "2.0.1")["LSMultipleInstancesProhibited"] as? Bool != true else {
+        throw InstallerFailure("启动器禁止版本交接所需的新进程")
+    }
+    func fixture(_ name: String, identifier: String = "com.memo.journal.browser-launcher", binary: String = "launcher-build-2", manifest: String = "manifest-build-2") throws -> URL {
+        let app = root.appendingPathComponent(name)
+        try fm.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        try fm.createDirectory(at: app.appendingPathComponent("Contents/Resources"), withIntermediateDirectories: true)
+        let info = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier":identifier], format: .xml, options: 0)
+        try info.write(to: app.appendingPathComponent("Contents/Info.plist"))
+        try Data(binary.utf8).write(to: app.appendingPathComponent("Contents/MacOS/MemoJournal"))
+        try Data(manifest.utf8).write(to: app.appendingPathComponent("Contents/Resources/install-manifest.json"))
+        return app
+    }
+    let active = try fixture("installed/记忆手帐.app")
+    let resolvedActive = active.resolvingSymlinksInPath()
+    let translocated = try fixture("AppTranslocation/synthetic/d/记忆手帐.app")
+    guard try activeLauncherRedirect(currentApplication: translocated, recordedApplicationPath: active.path) == nil,
+          try activeLauncherRedirect(currentApplication: active, recordedApplicationPath: active.path) == nil else {
+        throw InstallerFailure("同一构建的转置路径被错误重定向")
+    }
+    let oldBinary = try fixture("old-binary/记忆手帐.app", binary: "launcher-build-1")
+    let oldManifest = try fixture("old-payload/记忆手帐.app", manifest: "manifest-build-1")
+    guard try activeLauncherRedirect(currentApplication: oldBinary, recordedApplicationPath: active.path) == resolvedActive,
+          try activeLauncherRedirect(currentApplication: oldManifest, recordedApplicationPath: active.path) == resolvedActive else {
+        throw InstallerFailure("旧构建没有跟随当前安装位置")
+    }
+    let unrelated = try fixture("unrelated/记忆手帐.app", identifier: "example.other-application", binary: "unrelated")
+    guard try activeLauncherRedirect(currentApplication: translocated, recordedApplicationPath: root.appendingPathComponent("missing.app").path) == nil,
+          try activeLauncherRedirect(currentApplication: translocated, recordedApplicationPath: unrelated.path) == nil,
+          try activeLauncherRedirect(currentApplication: translocated, recordedApplicationPath: "relative/记忆手帐.app") == nil else {
+        throw InstallerFailure("无效的活动安装记录触发了重定向")
+    }
+    let incomplete = try fixture("incomplete/记忆手帐.app", binary: "other")
+    try fm.removeItem(at: incomplete.appendingPathComponent("Contents/Resources/install-manifest.json"))
+    var incompleteRejected = false
+    do { _ = try activeLauncherRedirect(currentApplication: translocated, recordedApplicationPath: incomplete.path) }
+    catch { incompleteRejected = true }
+    guard incompleteRejected else { throw InstallerFailure("不完整的活动安装目标未被拒绝") }
+    print("Launcher routing self-test passed: translocated same build, changed executable, changed manifest, missing/foreign target and incomplete target")
 }
 
 func runtimeDownloadSelfTest(_ root: URL) throws {

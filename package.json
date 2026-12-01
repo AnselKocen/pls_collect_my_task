@@ -1,6 +1,6 @@
 {
   "name": "memo-app",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Memo Journal — personal journal app with Claude Code, Codex and CodeBuddy integration",
   "main": "electron-main.js",
   "scripts": {

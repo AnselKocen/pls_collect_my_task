@@ -21,7 +21,9 @@ npm start
 
 新版安装器复用兼容的本机 Node；缺少时下载官方固定版本并核对 SHA-256。程序包包含前端、后端和匹配的生产依赖，不包含 Electron、用户记录、AI 登录配置或部署凭据。安装时不检查或安装 AI 助手，助手检测留在进入手帐之后。
 
-当前正式发布为 [v2.0.0](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.0)，公开提供 Mac [ZIP](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.zip) 和 [DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.0/MemoJournal-macOS-2.0.0-Installer.dmg)。下述 1.1.x 为本地构建与内部验收记录；此前的公开版本为 v1.0.0。Windows 构建支持保留，仍待原生真机验收，本次 Release 未上传 Windows 安装器。提醒弹窗问题仍按上方记录暂缓处理。
+当前正式发布为 [v2.0.1](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.1)，公开提供 Mac [ZIP](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.1/MemoJournal-macOS-2.0.1-Installer.zip) 和 [DMG](https://github.com/AnselKocen/pls_collect_my_task/releases/download/v2.0.1/MemoJournal-macOS-2.0.1-Installer.dmg)。下述 1.1.x 为本地构建与内部验收记录；此前的公开版本为 v1.0.0。Windows 构建支持保留，仍待原生真机验收，本次 Release 未上传 Windows 安装器。提醒弹窗问题仍按上方记录暂缓处理。
+
+2.0.1 修复下载后通过 Gatekeeper 允许打开，点击图标仍无响应的问题：macOS App Translocation 会改变运行路径，启动器现比较二进制与载荷清单的完整 SHA-256；同一构建继续启动，不再因临时路径不同而重新打开自身。旧构建仍跟随当前安装记录，跳转失败显示错误。隔离自测覆盖同构建转置、不同二进制/清单、无效目标；不移除下载隔离标记，也不修改系统安全设置。ZIP 与 DMG 共享此修复。
 
 1.1.1 修复了 Finder 启动时漏检已安装应用内独立 Node 的问题；候选程序仍需通过版本、SQLite 功能探测，启动时也会重新检查。运行环境下载在官方连接超时或过慢时切换到 npmmirror 的同版本备用文件，所有来源共用官方固定 SHA-256，校验不通过不会执行。Mac 下载以应用层重试保留分段，避免 curl 内建重试截断进度；遇到不支持续传或 HTTP 416 时清理当前分段并从头尝试一次，完整校验缓存与用户记录不受影响。
 
@@ -45,8 +47,8 @@ npm run build:installer:win
 
 也可用 `npm run build:installers` 构建两个平台。macOS 产物需要在 Mac 上使用 Swift / Xcode Command Line Tools 构建；Windows 产物使用 NSIS，构建工具位置可通过 `MEMO_MAKENSIS` 指定。构建结果位于被 Git 忽略的 `output/installers/`，当前版本的文件名为：
 
-- `MemoJournal-Windows-2.0.0-Setup.exe`：Windows 自行构建时的产物；同一个安装包支持 Windows x64 / ARM64，按主机架构选择运行环境，尚未公开发布。
-- `MemoJournal-macOS-2.0.0-Installer.app` 与对应 `.zip` / `.dmg`：Intel / Apple Silicon 通用安装器。ZIP 与 DMG 包含同一个已校验的安装器；DMG 中双击安装器后选择安装位置。
+- `MemoJournal-Windows-2.0.1-Setup.exe`：Windows 自行构建时的产物；同一个安装包支持 Windows x64 / ARM64，按主机架构选择运行环境，尚未公开发布。
+- `MemoJournal-macOS-2.0.1-Installer.app` 与对应 `.zip` / `.dmg`：Intel / Apple Silicon 通用安装器。ZIP 与 DMG 包含同一个已校验的安装器；DMG 中双击安装器后选择安装位置。
 - `SHA256SUMS.txt`：对应分发文件的校验值；公开 Release 的清单仅列出实际上传的 Mac ZIP / DMG。
 
 2026-11-30：Mac v1.1.2 ZIP 安装器已获用户本机安装与打开验证通过。此记录仅确认安装和启动，不作为定时提醒弹窗问题已修复的结论。v1.1.3 在内部构建中增加与 ZIP 相同安装器的 DMG 分发格式；这些改动随 v2.0.0 正式发布。GitHub 已公开的 v1.0.0 DMG 属于历史 Electron 桌面版，需分别说明。
@@ -67,7 +69,7 @@ Windows 上可运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File in
 
 `installer/windows/logic-selftest.ps1` 另外覆盖启动 URL、端口与身份、通知显示确认、超时释放、串行交付、丢失确认和进程退出后的恢复。`installer/windows/install-selftest.ps1 -InstallerPath SETUP.exe -EvidencePath REPORT.json` 仅供没有安装过手帐的 Windows 测试账户使用，实际执行静默安装、重复图标启动、重装及卸载，检查保留记录；CI 已配置此步骤。macOS 上运行官方 PowerShell 的协议与状态机检查，不能替代 Windows 原生界面和系统通知展示验收。
 
-Mac 可用 `MEMO_MAC_SIGN_IDENTITY` 指定已配置的 Developer ID 签名身份；未设置时生成 ad-hoc 签名包。v2.0.0 发布包尚未完成 Apple Developer ID 签名与公证，首次打开可能需要在系统设置中允许运行，不能将代码签名完整性检查等同于 Gatekeeper 信任。安装器与启动器共用 `installer/icons/journal.icns` 和 `installer/windows/journal.ico`；图标来自现有 `public/favicon.svg`，可用 `scripts/render-installer-icon.js` 渲染后运行 `python3 scripts/build-installer-icons.py` 重新生成。
+Mac 可用 `MEMO_MAC_SIGN_IDENTITY` 指定已配置的 Developer ID 签名身份；未设置时生成 ad-hoc 签名包。v2.0.1 发布包尚未完成 Apple Developer ID 签名与公证，首次打开可能需要在系统设置中允许运行，不能将代码签名完整性检查等同于 Gatekeeper 信任。安装器与启动器共用 `installer/icons/journal.icns` 和 `installer/windows/journal.ico`；图标来自现有 `public/favicon.svg`，可用 `scripts/render-installer-icon.js` 渲染后运行 `python3 scripts/build-installer-icons.py` 重新生成。
 
 ## 在线 Demo
 

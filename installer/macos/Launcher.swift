@@ -29,25 +29,43 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
             resources = bundleResources
             local = LocalEnvironment(manifest: try InstallManifest.load(resources))
             try local.prepareDirectories()
+            local.recordLauncherEvent("Launcher startup began")
             // A shortcut left at an older installation follows the active install record.
+            var activePath: String?
             if let data = try? Data(contentsOf: local.support.appendingPathComponent("launcher.json")),
-               let record = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let activePath = record["applicationPath"] as? String,
-               activePath.hasPrefix("/"),
-               URL(fileURLWithPath: activePath).resolvingSymlinksInPath() != Bundle.main.bundleURL.resolvingSymlinksInPath(),
-               let info = NSDictionary(contentsOf: URL(fileURLWithPath: activePath).appendingPathComponent("Contents/Info.plist")),
-               info["CFBundleIdentifier"] as? String == "com.memo.journal.browser-launcher" {
-                NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: activePath), configuration: NSWorkspace.OpenConfiguration()) { _, _ in DispatchQueue.main.async { NSApplication.shared.terminate(nil) } }
+               let record = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                activePath = record["applicationPath"] as? String
+            }
+            if let active = try activeLauncherRedirect(currentApplication: Bundle.main.bundleURL, recordedApplicationPath: activePath) {
+                local.recordLauncherEvent("Opening active installed build")
+                let configuration = NSWorkspace.OpenConfiguration()
+                configuration.createsNewApplicationInstance = true
+                NSWorkspace.shared.openApplication(at: active, configuration: configuration) { application, error in
+                    DispatchQueue.main.async {
+                        guard error == nil, let application = application,
+                              application.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
+                            self.local.recordLauncherEvent("Opening active installed build failed")
+                            let detail = error.map { "\n" + $0.localizedDescription } ?? ""
+                            self.startupFailed(InstallerFailure("无法打开已安装的新版手帐，请从安装位置重新打开，或重新安装后再试。" + detail))
+                            return
+                        }
+                        self.local.recordLauncherEvent("Active installed build opened")
+                        NSApplication.shared.terminate(nil)
+                    }
+                }
                 return
             }
+            local.recordLauncherEvent("Starting current build")
             lock = Darwin.open(local.lockFile.path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
             guard lock >= 0 else { throw InstallerFailure("无法打开手帐用户目录，请检查权限后重试。") }
             if flock(lock, LOCK_EX | LOCK_NB) != 0 {
+                local.recordLauncherEvent("Existing launcher requested to open")
                 Darwin.close(lock); lock = -1
                 DistributedNotificationCenter.default().postNotificationName(openNotification, object: local.support.path, userInfo: nil, deliverImmediately: true)
                 NSApplication.shared.terminate(nil)
                 return
             }
+            local.recordLauncherEvent("Launcher lock acquired")
             makeMenu()
             DistributedNotificationCenter.default().addObserver(self, selector: #selector(quitForUpdate), name: updateNotification, object: local.support.path)
             DistributedNotificationCenter.default().addObserver(self, selector: #selector(openBrowser), name: openNotification, object: local.support.path)
@@ -61,6 +79,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                         self.node = runtime
                         self.opening = false
                         self.ready = true
+                        self.local.recordLauncherEvent("Local service ready")
                         self.stateItem.title = "记忆手帐正在运行"
                         self.openItem.isEnabled = true
                         self.exitItem.isEnabled = true
@@ -224,6 +243,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     }
 
     func startupFailed(_ error: Error) {
+        local?.recordLauncherEvent("Launcher startup failed")
         let alert = NSAlert()
         alert.messageText = "手帐暂时无法启动"
         alert.informativeText = error.localizedDescription

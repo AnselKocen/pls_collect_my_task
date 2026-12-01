@@ -3,7 +3,7 @@
 > 一个有 AI 助理和像素小猫陪伴的个人手帐。写下碎碎念，让 AI 帮你理一理思绪；每天抽一张习惯卡，用可爱胶带把日历慢慢贴满。
 
 [![在线 Demo](https://img.shields.io/badge/🌐_在线_Demo-点击预览-E8B84B?style=for-the-badge&labelColor=4A3A28)](https://47.103.200.189/cat-sanctuary/demo/)
-[![下载 v2.0.0](https://img.shields.io/badge/📦_下载_v2.0.0-ZIP_%2F_DMG-4A3A28?style=for-the-badge&labelColor=E8B84B)](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.0)
+[![下载 v2.0.1](https://img.shields.io/badge/📦_下载_v2.0.1-ZIP_%2F_DMG-4A3A28?style=for-the-badge&labelColor=E8B84B)](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.1)
 
 > 🌐 **[先去在线 Demo 逛一圈 →](https://47.103.200.189/cat-sanctuary/demo/)** 不用安装，写写便签、换个主题，再和小猫打个招呼。
 
@@ -125,7 +125,7 @@ TXT、ZIP、Word（DOC / DOCX）、文字型 PDF 和粘贴文字都可以，也�
 
 ### Q：Mac 首次打开被系统拦住了？
 
-确认安装包来自本项目的 [GitHub Releases](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.0) 后，可以在「系统设置 → 隐私与安全性」中按系统提示允许打开。当前安装包尚未完成 Apple Developer ID 签名与公证。
+确认安装包来自本项目的 [GitHub Releases](https://github.com/AnselKocen/pls_collect_my_task/releases/tag/v2.0.1) 后，可以在「系统设置 → 隐私与安全性」中按系统提示允许打开。安装器与安装后的手帐可能分别提示，需要分别允许。当前安装包尚未完成 Apple Developer ID 签名与公证。
 
 ### Q：定时提醒现在可用吗？
 
