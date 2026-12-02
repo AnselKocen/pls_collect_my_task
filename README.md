@@ -136,6 +136,22 @@ AI 助手需要自行安装和登录，手帐安装器只负责手帐本身。�
 
 ---
 
+## 🎨 纸胶带 Agent Skill
+
+喜欢手帐里的纸胶带？可以把 **`css-washi-tape`** 安装到 Codex 的技能库，让 agent 用 HTML/CSS 绘制半透明胶带、格纹、条纹、波点和纸卡组合，并根据页面调整配色与尺寸。
+
+<img src="docs/images/washi-tape-showcase.png" alt="纸胶带样册：按色系排列的胶带，以及胶带贴在方格纸、素纸与牛皮纸上的组合" width="960">
+
+将本仓库中的完整 [`skills/css-washi-tape`](skills/css-washi-tape) 文件夹放入个人的 `~/.agents/skills/`，或项目的 `.agents/skills/`。安装后，在 Codex 新对话中试试：
+
+```text
+$css-washi-tape 帮我做一个读书摘记页面，包含四张便签，用不同颜色和花纹的纸胶带固定，保留柔和的纸张质感。生成可以直接打开的 HTML 文件。
+```
+
+👉 **[完整安装与使用教程](docs/css-washi-tape.md)** · [查看技能说明](skills/css-washi-tape/SKILL.md) · [原版展示页源码](skills/css-washi-tape/assets/preview.html)
+
+---
+
 ## ❓ 常见问题
 
 ### Q：没有 AI，也能用吗？

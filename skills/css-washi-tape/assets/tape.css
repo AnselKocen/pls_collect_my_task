@@ -1,0 +1,176 @@
+/*
+ * Derived from Memo Journal; see ../LICENSE for project terms
+ * (including non-commercial restriction).
+ * Source: https://github.com/AnselKocen/pls_collect_my_task
+ *
+ * Minimal markup: <span class="washi-tape washi-tape--grid">Notes</span>
+ * The two pseudo-elements paint the tape; text retains full opacity.
+ */
+
+.washi-tape {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: var(--washi-width, 160px);
+  min-height: var(--washi-height, 36px);
+  padding: 5px 14px;
+  vertical-align: middle;
+  color: var(--washi-text, #34553c);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: rotate(var(--washi-angle, -2deg));
+  /* This outer element remains unclipped, so the faint shadow can be seen. */
+  filter: drop-shadow(0 1px 1px var(--washi-shadow, rgba(65, 48, 28, 0.08)));
+}
+
+.washi-tape::before,
+.washi-tape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 1px;
+  clip-path: polygon(
+    1% 0%, 4% 3%, 8% 0%, 12% 2%, 16% 0%, 20% 3%, 24% 0%,
+    28% 2%, 32% 0%, 36% 3%, 40% 0%, 44% 2%, 48% 0%, 52% 3%,
+    56% 0%, 60% 2%, 64% 0%, 68% 3%, 72% 0%, 76% 2%, 80% 0%,
+    84% 3%, 88% 0%, 92% 2%, 96% 0%, 100% 2%,
+    100% 98%, 96% 100%, 92% 97%, 88% 100%, 84% 97%, 80% 100%,
+    76% 97%, 72% 100%, 68% 97%, 64% 100%, 60% 97%, 56% 100%,
+    52% 97%, 48% 100%, 44% 97%, 40% 100%, 36% 97%, 32% 100%,
+    28% 97%, 24% 100%, 20% 97%, 16% 100%, 12% 97%, 8% 100%,
+    4% 97%, 0% 100%
+  );
+}
+
+.washi-tape::before {
+  opacity: var(--washi-opacity, 0.86);
+  background-image:
+    var(--washi-pattern, linear-gradient(transparent, transparent)),
+    linear-gradient(
+      135deg,
+      var(--washi-base, #a8ddb5),
+      var(--washi-deep, #7bc88f) 48%,
+      var(--washi-base, #a8ddb5)
+    );
+  background-size: var(--washi-pattern-size, 100% 100%), 100% 100%;
+}
+
+.washi-tape::after {
+  opacity: var(--washi-crease-opacity, 1);
+  background:
+    linear-gradient(105deg, transparent 29%, var(--washi-highlight, rgba(255, 255, 255, 0.26)) 32%, transparent 36%),
+    linear-gradient(95deg, transparent 58%, var(--washi-highlight, rgba(255, 255, 255, 0.26)) 62%, transparent 66%),
+    linear-gradient(110deg, transparent 75%, var(--washi-shade, rgba(0, 0, 0, 0.035)) 77%, transparent 80%);
+}
+
+.washi-tape[aria-hidden="true"] {
+  pointer-events: none;
+}
+
+/* Patterns keep their ink in a variable, including when the palette changes. */
+.washi-tape--plain {
+  --washi-pattern: linear-gradient(transparent, transparent);
+  --washi-pattern-size: 100% 100%;
+}
+
+.washi-tape--grid {
+  --washi-pattern:
+    linear-gradient(0deg, var(--washi-ink, rgba(34, 120, 60, 0.20)) 1px, transparent 1px),
+    linear-gradient(90deg, var(--washi-ink, rgba(34, 120, 60, 0.20)) 1px, transparent 1px);
+  --washi-pattern-size:
+    var(--washi-pattern-gap, 8px) var(--washi-pattern-gap, 8px),
+    var(--washi-pattern-gap, 8px) var(--washi-pattern-gap, 8px);
+}
+
+.washi-tape--stripe {
+  --washi-pattern: repeating-linear-gradient(
+    var(--washi-stripe-angle, 45deg),
+    var(--washi-ink, rgba(34, 120, 60, 0.20)) 0 2px,
+    transparent 2px var(--washi-pattern-gap, 7px)
+  );
+  --washi-pattern-size: 100% 100%;
+}
+
+.washi-tape--dot {
+  --washi-pattern: radial-gradient(
+    circle var(--washi-dot-radius, 2.5px),
+    var(--washi-ink, rgba(34, 120, 60, 0.20)) 70%,
+    transparent 71%
+  );
+  --washi-pattern-size: var(--washi-pattern-gap, 10px) var(--washi-pattern-gap, 10px);
+}
+
+/* Optional positioning. The containing card needs position: relative and
+ * enough space above it; leave its overflow visible so the tape can overlap. */
+.washi-tape--top {
+  position: absolute;
+  top: calc(var(--washi-height, 36px) / -2);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%) rotate(var(--washi-angle, -2deg));
+}
+
+.washi-tape--corner {
+  position: absolute;
+  top: -5px;
+  right: -18px;
+  z-index: 2;
+  transform: rotate(var(--washi-angle, 32deg));
+}
+
+/* Example palettes. Override these four variables to create another palette. */
+.washi-mint {
+  --washi-base: #a8ddb5;
+  --washi-deep: #7bc88f;
+  --washi-ink: rgba(34, 120, 60, 0.20);
+  --washi-text: #34553c;
+}
+
+.washi-butter {
+  --washi-base: #f5dc80;
+  --washi-deep: #e8c84a;
+  --washi-ink: rgba(166, 125, 24, 0.23);
+  --washi-text: #66501f;
+}
+
+.washi-rose {
+  --washi-base: #f5c0d0;
+  --washi-deep: #f0a8c0;
+  --washi-ink: rgba(177, 63, 103, 0.23);
+  --washi-text: #713449;
+}
+
+.washi-lilac {
+  --washi-base: #d8c0f0;
+  --washi-deep: #c8a8e8;
+  --washi-ink: rgba(119, 77, 163, 0.20);
+  --washi-text: #59416f;
+}
+
+.washi-sky {
+  --washi-base: #c0d8f0;
+  --washi-deep: #a8c8e8;
+  --washi-ink: rgba(75, 119, 174, 0.19);
+  --washi-text: #395575;
+}
+
+.washi-kraft {
+  --washi-base: #d4b896;
+  --washi-deep: #c0a070;
+  --washi-ink: rgba(122, 90, 43, 0.19);
+  --washi-text: #55402b;
+}
+
+.washi-coral {
+  --washi-base: #f0a08a;
+  --washi-deep: #e88870;
+  --washi-ink: rgba(164, 72, 46, 0.20);
+  --washi-text: #713d30;
+}
